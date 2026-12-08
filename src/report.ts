@@ -99,7 +99,7 @@ function safe(value: string) {
     );
 }
 
-function clean(report: Report): Report {
+export function sanitizeReport(report: Report): Report {
   return JSON.parse(
     JSON.stringify(report, (_key, item: unknown) =>
       typeof item === "string" ? safe(item) : item,
@@ -133,7 +133,7 @@ export function output(
   verbose: boolean,
   width?: number,
 ) {
-  const report = clean(raw);
+  const report = sanitizeReport(raw);
   if (format === "json") {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
     return;

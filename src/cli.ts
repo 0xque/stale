@@ -20,11 +20,13 @@ import {
 } from "./report.js";
 import { defaults } from "./snapshot.js";
 import type { Request } from "./run.js";
+import { viewFindings } from "./viewer.js";
 
 type Options = Omit<Request, "mode" | "rules"> & {
   rule: Request["rules"];
   format: Format;
   color: boolean;
+  interactive?: boolean;
 };
 
 function failure(
@@ -203,18 +205,28 @@ function options(command: Command) {
         .default([]),
     )
     .option("--verbose", "show coverage details and timing", false)
+    .option("--interactive", "browse findings and evidence in a terminal")
     .option("--no-color", "disable terminal colors");
 }
 
 async function execute(mode: Request["mode"], parsed: Options) {
-  const { format, color, rule, ...args } = parsed;
+  const { format, color, rule, interactive, ...args } = parsed;
   const request: Request = {
     ...args,
     mode,
     rules: rule.length ? [...new Set(rule)] : ruleIds,
   };
   let problem: string | undefined;
-  if (
+  if (interactive && format !== "text") {
+    problem = "--interactive requires --format text.";
+  } else if (
+    interactive &&
+    (!process.stdin.isTTY ||
+      !process.stdout.isTTY ||
+      process.env.TERM === "dumb")
+  ) {
+    problem = "--interactive requires a terminal for both input and output.";
+  } else if (
     request.staged &&
     [request.base, request.head, request.direct, request.policyRef].some(
       (flag) => flag !== undefined,
@@ -236,8 +248,22 @@ async function execute(mode: Request["mode"], parsed: Options) {
     ? failure(request, "invalid-options", problem)
     : await isolated(request);
   try {
-    output(report, format, request.verbose, color ? terminalWidth : undefined);
-    process.exitCode = report.exitCode;
+    if (interactive && report.complete) {
+      const interrupted = await viewFindings(
+        report,
+        request.verbose,
+        color && terminalWidth !== undefined,
+      );
+      process.exitCode = interrupted ?? report.exitCode;
+    } else {
+      output(
+        report,
+        format,
+        request.verbose,
+        color ? terminalWidth : undefined,
+      );
+      process.exitCode = report.exitCode;
+    }
   } catch {
     process.stderr.write("stale: Could not write the requested report.\n");
     process.exitCode = 2;
@@ -270,8 +296,12 @@ examples(
   "stale check --staged",
   "stale explain file.link-missing",
 );
-examples(scan, "stale scan", "stale scan --format json");
-examples(check, "stale check --staged", "stale check --base main");
+examples(scan, "stale scan --interactive", "stale scan --format json");
+examples(
+  check,
+  "stale check --staged --interactive",
+  "stale check --base main",
+);
 program
   .command("rules")
   .description("List built-in rules")
