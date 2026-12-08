@@ -31,7 +31,7 @@ To reproduce, initialize a disposable Git directory. Explicitly fetch two commit
 
 ## Candidate tools
 
-- [doc-lag 0.4.0 (MIT)](https://github.com/TarcisioPhilips/doc-lag/tree/v0.4.0) ran offline in diff mode with explicit base/head refs and `--no-docs-sync --rank none --format json`. The equivalent script/link stratum contained 6 positives, 8 valid negatives, and 4 uncertain cases. Both tools reported all six contradictions and no confirmed findings in the other 12 cases. doc-lag also supports environment-variable drift. Its supported rule list did not include named public package export resolution, so API cases were outside its denominator.
+- [doc-lag 0.4.0 (MIT)](https://github.com/TarcisioPhilips/doc-lag/tree/v0.4.0) ran offline in diff mode with explicit base/head refs and `--no-docs-sync --rank none --format json`. The equivalent script/link stratum contained 6 positives, 8 valid negatives, and 4 uncertain cases. Both tools reported all six contradictions. doc-lag also confirmed two commands whose scripts were still declared in their own workspaces and two optional invocations. Stale cleared the two valid commands and marked the optional invocations unchecked. doc-lag also supports environment-variable drift. Its supported rule list did not include named public package export resolution, so API cases were outside its denominator.
 - [Drift 0.7.5 (MIT)](https://github.com/pallaprolus/drift/tree/v0.7.5), npm package `docs-drift`, ran `--no-git --markdown 'packages/*/README.md' --quiet --format json` in current mode and returned zero issues in the two baseline repos. The tested claims name package exports without a documented function call. Drift's docs describe code-block symbol/call comparisons and Git age signals. The run did not establish an equivalent public package entry check, so it has no accuracy score here.
 - [Harness (MIT)](https://github.com/sam-bretz/harness/tree/712e4efee47e16dd28337f13b0acab58a3322399) was reviewed at the linked commit. The repository describes a code-to-doc dependency graph and review signals. Its release endpoint returned no binary release during this evaluation, and it was not run.
 - [Doc Detective](https://docs.doc-detective.com/) executes documented workflows. That capability is outside the static, no-target-execution benchmark.
@@ -47,3 +47,14 @@ node benchmark/run.mjs
 ```
 
 For the pinned candidate runs, install `doc-lag@0.4.0` and `docs-drift@0.7.5` with `npm install --ignore-scripts --save-exact` into a separate disposable prefix. Pass that prefix to `node benchmark/run.mjs PREFIX`. The generator uses only synthetic throwaway repositories. The output includes per-case outcomes, raw competitor reports, and timing samples. On Linux, Python's `getrusage` captures peak child RSS. Fresh processes are used on each run, with subsequent runs potentially benefiting from the OS file cache.
+
+## Local runtime measurements
+
+Linux x64, AMD EPYC 9V74 cloud CPU, Node.js 24.22.3, Git 2.56.1. Each repeat used a fresh process. The first run is shown separately since filesystem caches may be warmer on later runs. Nearest-rank p95 is the maximum of five measurements. Both fixtures reuse a public entry containing one source module. These are small-graph workload measurements.
+
+| Fixture | Markdown docs | Source files | First run |   Median |      p95 |    Peak RSS |
+| ------- | ------------: | -----------: | --------: | -------: | -------: | ----------: |
+| Small   |           100 |        1,000 |  1,455 ms | 1,348 ms | 1,530 ms | 164,312 KiB |
+| Medium  |           500 |        5,000 |  2,061 ms | 1,997 ms | 2,136 ms | 326,568 KiB |
+
+[Raw measurements and case outcomes](results.json).
