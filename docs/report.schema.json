@@ -1,0 +1,420 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stale JSON report v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "toolVersion",
+    "mode",
+    "snapshots",
+    "policy",
+    "complete",
+    "coverage",
+    "summary",
+    "findings",
+    "diagnostics",
+    "exitCode"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "toolVersion": {
+      "type": "string"
+    },
+    "mode": {
+      "enum": ["scan", "check"]
+    },
+    "snapshots": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "head": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "base": {
+          "$ref": "#/$defs/snapshot"
+        },
+        "requestedBase": {
+          "type": "string"
+        },
+        "requestedHead": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": ["origin", "failOn", "ignoredHeadChanges"],
+      "properties": {
+        "origin": {
+          "type": "string"
+        },
+        "failOn": {
+          "enum": ["confirmed", "review", "none"]
+        },
+        "ignoredHeadChanges": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "coverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "baseCoverage": {
+      "$ref": "#/$defs/coverage"
+    },
+    "summary": {
+      "type": "object",
+      "required": ["newConfirmed", "review", "existing", "suppressed"],
+      "properties": {
+        "newConfirmed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "review": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "existing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "suppressed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "exitCode": {
+      "enum": [0, 1, 2]
+    },
+    "elapsedMs": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": ["commit", "index", "worktree", "directory"]
+        },
+        "requestedRef": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ruleCounts": {
+      "type": "object",
+      "required": ["claims", "unchecked", "valid", "confirmed"],
+      "properties": {
+        "claims": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchecked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "confirmed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "required": [
+        "documents",
+        "skippedDocuments",
+        "claims",
+        "unchecked",
+        "rules"
+      ],
+      "properties": {
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedDocuments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claims": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchecked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rules": {
+          "type": "object",
+          "required": [
+            "file.link-missing",
+            "script.missing",
+            "api.export-removed"
+          ],
+          "properties": {
+            "file.link-missing": {
+              "$ref": "#/$defs/ruleCounts"
+            },
+            "script.missing": {
+              "$ref": "#/$defs/ruleCounts"
+            },
+            "api.export-removed": {
+              "$ref": "#/$defs/ruleCounts"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "span": {
+      "type": "object",
+      "required": [
+        "path",
+        "startOffset",
+        "endOffset",
+        "startLine",
+        "startColumn",
+        "endLine",
+        "endColumn"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "startOffset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "endOffset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "startColumn": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endColumn": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["snapshot", "detail"],
+      "properties": {
+        "snapshot": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "claim": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "span", "target"],
+          "properties": {
+            "kind": {
+              "const": "file-link"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "target": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "span", "script"],
+          "properties": {
+            "kind": {
+              "const": "script"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "script": {
+              "type": "string"
+            },
+            "explicitCwd": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "span",
+            "specifier",
+            "exportedName",
+            "namespace"
+          ],
+          "properties": {
+            "kind": {
+              "const": "import"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "specifier": {
+              "type": "string"
+            },
+            "exportedName": {
+              "type": "string"
+            },
+            "namespace": {
+              "enum": ["type", "value", "unknown"]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "span", "ruleId", "reason", "identity"],
+          "properties": {
+            "kind": {
+              "const": "unsupported"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "ruleId": {
+              "enum": ["script.missing", "api.export-removed"]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "identity": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "ruleId",
+        "fingerprint",
+        "claim",
+        "classification",
+        "lifecycle",
+        "severity",
+        "message",
+        "after"
+      ],
+      "properties": {
+        "ruleId": {
+          "enum": ["file.link-missing", "script.missing", "api.export-removed"]
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "claim": {
+          "$ref": "#/$defs/claim"
+        },
+        "classification": {
+          "enum": ["confirmed", "review", "unchecked"]
+        },
+        "lifecycle": {
+          "enum": ["current", "introduced", "regression", "existing", "unknown"]
+        },
+        "severity": {
+          "enum": ["error", "warning", "info"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "before": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "fix": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
