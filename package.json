@@ -1,0 +1,47 @@
+{
+  "name": "@0xque/stale",
+  "version": "0.1.0",
+  "description": "Detect verifiable documentation contradictions in local repositories",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "stale": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "docs/report.schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": "github:0xque/stale",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && vitest run",
+    "lint": "eslint src test benchmark",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "commander": "14.0.2",
+    "jsonc-parser": "3.3.1",
+    "picomatch": "4.0.4",
+    "remark-gfm": "4.0.1",
+    "remark-parse": "11.0.0",
+    "typescript": "5.9.3",
+    "unified": "11.0.5",
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/node": "22.20.7",
+    "@types/picomatch": "4.0.3",
+    "eslint": "9.39.5",
+    "prettier": "3.10.2",
+    "typescript-eslint": "8.75.0",
+    "vitest": "3.2.6"
+  }
+}
