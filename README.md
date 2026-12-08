@@ -1,51 +1,47 @@
 # Stale
 
-Catch broken documentation before someone else does.
+I wanted my PR to tell me when I broke the README, even if I never touched it.
 
-Stale is a local CLI for JavaScript and TypeScript repositories. It checks relative Markdown links, literal npm script commands, and static imports from local public package entries. A check compares independent snapshots so it can catch an unchanged example that code changes made incorrect.
+Say a PR removes `createClient` from a package. The build passes, but the quickstart still tells everyone to import it. Stale compares the docs and code before and after the change, then points to the exact line that went stale. Fix the example or put the export back.
 
-## A removed API in an unchanged README
+## Try it
 
-A synthetic package exports `createClient` in commit A. Commit B removes the export and leaves the README alone.
-
-```text
-$ stale check --base A --head B --direct
-README.md:8:10  error  api.export-removed  [regression]
-  createClient is no longer exported by @demo/sdk.
-  Before: packages/sdk/src/index.ts:3 — named export present
-  After:  packages/sdk/src/index.ts — export absent
-  Fix: Update the example or restore the public API.
-
-1 new confirmed | 0 review | 0 existing | 0 unchecked
-Exit: 1
-```
-
-## Install the preview from source
-
-Use Node.js 22 or 24 and Git. The preview package has local tarball installation instructions and is awaiting npm publication.
+Stale is a TypeScript CLI. You'll need Node.js 22 or newer and Git. This is the v0.1 preview, so grab the branch and build it locally for now:
 
 ```sh
+git clone --branch stale-preview https://github.com/0xque/stale.git
+cd stale
 npm ci --ignore-scripts
 npm run build
-npm pack
+node benchmark/demo.mjs
+```
+
+The demo makes a small repo with that exact `createClient` break. To use Stale in your own repo, run `npm pack` here, then install the tarball from your project:
+
+```sh
 npm install -D /absolute/path/to/0xque-stale-0.1.0.tgz
-```
-
-Run the install command in the project where you want to use Stale. Use `node benchmark/demo.mjs` in this source tree to reproduce the demo.
-
-```text
-npx stale scan
-npx stale scan --ref HEAD~1
 npx stale check
-npx stale check --staged
-npx stale check --base origin/main
-npx stale scan --format json
-npx stale rules
-npx stale explain api.export-removed
 ```
 
-A check gates new confirmed contradictions by default. Use `--fail-on none` for an advisory run, `--verbose` for reasons behind unchecked claims, and `--include-existing` to inspect older findings. Exit 2 means required analysis could not complete. Exit 1 means the gate matched a finding. Exit 0 means the run completed without a gating finding.
+## What it checks
 
-Stale reads snapshots without running target code, installing target dependencies, fetching refs, or contacting a service. Its TypeScript analysis covers a conservative ES module subset. Generated entries, external packages, unsupported configurations, and unresolved export graphs can produce unchecked findings. Claims about package tarballs, documentation prose, and function signatures are outside this preview.
+- A relative Markdown link points to a file that isn't there.
+- A doc tells people to run an npm script the package doesn't have.
+- An example imports a name that's no longer exported by a local package.
 
-See the [CLI reference](docs/cli.md), [configuration](docs/configuration.md), [rules](docs/rules.md), [CI guidance](docs/ci.md), [benchmark results](benchmark/RESULTS.md), and [contributing guide](CONTRIBUTING.md). Stale is available under the [MIT License](LICENSE).
+Use `scan` when you want to see what's broken now. Use `check` when you want to see what your change broke. By default, a check only fails for new confirmed errors, so old findings don't block your PR.
+
+```sh
+npx stale scan                  # Check the current checkout
+npx stale check                 # Compare your worktree with HEAD
+npx stale check --staged        # Check what you're about to commit
+npx stale check --base origin/main
+```
+
+For CI, `--format github` gives you annotations and `--format json` gives you a machine-readable report. Exit codes: `0` no findings that block the run, `1` a finding blocked it, `2` Stale couldn't complete the required checks.
+
+## Where it stops
+
+Everything runs locally. Stale reads files and Git snapshots without running your code, installing your project's dependencies, or fetching refs. It can't tell if a paragraph is misleading or a function now takes different arguments. If an export can't be resolved, Stale can leave it unchecked. Run with `--verbose` to see why.
+
+[CLI reference](docs/cli.md) · [Configuration](docs/configuration.md) · [Rules](docs/rules.md) · [CI setup](docs/ci.md) · [Benchmarks](benchmark/RESULTS.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
