@@ -127,7 +127,12 @@ function command(text: string, consoleFence: boolean): ClaimData | undefined {
     return unsupported;
   const params = tokens.slice(start + 2);
   if (params.length && params[0] !== "--") return unsupported;
-  if (script === "env" || script === "restart") return unsupported;
+  if (
+    script === "env" ||
+    script === "restart" ||
+    /^(?:NAME|SCRIPT|SCRIPT_NAME)$/.test(script)
+  )
+    return unsupported;
   return { kind: "script", script, ...(explicitCwd ? { explicitCwd } : {}) };
 }
 

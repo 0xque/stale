@@ -281,10 +281,14 @@ export function analyze(
   snapshot.preload(documents);
   const claims = documents.flatMap((path) => {
     const text = snapshot.read(path);
-    if (text === undefined)
+    if (
+      text === undefined ||
+      text.startsWith("version https://git-lfs.github.com/spec/v1\n")
+    ) {
       throw new Error(
-        "Required Markdown could not be decoded or exceeded the file limit.",
+        "Required Markdown content is unavailable, undecodable, or exceeds the file limit.",
       );
+    }
     return extract(path, text, policy.inline);
   });
   if (claims.length > 100_000)

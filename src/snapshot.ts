@@ -455,7 +455,23 @@ export class Snapshot {
       return "unknown";
     if (entry || this.directoryNames.has(path)) return "present";
     if (this.kind === "worktree" || this.kind === "directory") {
-      if (physical(this.root, path)) return "unknown";
+      const info = physical(this.root, path);
+      if (info) {
+        if (info.isSymbolicLink()) return "unknown";
+        const canonical = relative(
+          this.root,
+          realpathSync(join(this.root, path)),
+        )
+          .split(sep)
+          .join("/");
+        if (
+          canonical !== path &&
+          canonical.toLowerCase() === path.toLowerCase() &&
+          (this.entries.has(canonical) || this.directoryNames.has(canonical))
+        )
+          return "absent";
+        return "unknown";
+      }
       if (this.kind === "worktree" && this.git!.ignored(path)) return "unknown";
       this.absent.add(path);
     }

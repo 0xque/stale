@@ -530,6 +530,7 @@ test("uses bounded Git plumbing with odd paths, sparse entries and conflicting i
     exitCode: 1,
     findings: [{ claim: { target: "./SAMPLE.txt" } }],
   });
+  git(root, "config", "--unset", "core.fsmonitor");
   git(root, "update-index", "--skip-worktree", "--", "sample.txt");
   rmSync(join(root, "sample.txt"));
   write(root, "README.md", "[sparse](./sample.txt)\n");
