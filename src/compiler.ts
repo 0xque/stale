@@ -117,6 +117,12 @@ export function inspectExports(
         unsupported = true;
       }
       if (ts.isExportDeclaration(node) || ts.isImportDeclaration(node)) {
+        if (
+          ts.isExportDeclaration(node) &&
+          node.isTypeOnly &&
+          !node.exportClause
+        )
+          unsupported = true;
         const specifier = node.moduleSpecifier;
         if (
           specifier &&
@@ -139,8 +145,8 @@ export function inspectExports(
         .some(
           (diagnostic) =>
             [
-              1194, 2300, 2303, 2304, 2305, 2306, 2307, 2308, 2323, 2451, 2459,
-              2484, 2503, 2614, 2724,
+              1194, 2300, 2303, 2304, 2305, 2306, 2308, 2323, 2451, 2459, 2484,
+              2503, 2614, 2724,
             ].includes(diagnostic.code) &&
             (diagnostic.code !== 2304 ||
               source.statements.some(
