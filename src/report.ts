@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { styleText } from "node:util";
+import { Help } from "commander";
 import {
   emptyCoverage,
   type Analysis,
@@ -130,15 +131,21 @@ export function output(
   raw: Report,
   format: Format,
   verbose: boolean,
-  color: boolean,
+  width?: number,
 ) {
   const report = clean(raw);
   if (format === "json") {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
     return;
   }
-  for (const diagnostic of report.diagnostics)
-    process.stderr.write("stale: " + diagnostic.message + "\n");
+  const terminal = format === "text" && width !== undefined;
+  for (const diagnostic of report.diagnostics) {
+    const prefix =
+      terminal && process.stderr.isTTY && process.stderr.hasColors()
+        ? styleText(["bold", "magenta"], "stale:")
+        : "stale:";
+    process.stderr.write(prefix + " " + diagnostic.message + "\n");
+  }
   if (format === "github") {
     const annotations = report.findings
       .filter((finding) => finding.classification !== "unchecked")
@@ -178,6 +185,14 @@ export function output(
     }
     return;
   }
+  const wrap = new Help();
+  wrap.minWidthToWrap = 1;
+  const wrapped = (value: string, indent: number) =>
+    wrap
+      .boxWrap(value, (width ?? 80) - indent)
+      .replaceAll("\n", "\n" + " ".repeat(indent));
+  const field = (label: string, value: string) =>
+    "  " + styleText("dim", label.padEnd(8)) + wrapped(value, 10);
   const describe = (item: Evidence) =>
     (item.path ? item.path + (item.line ? ":" + item.line : "") + " — " : "") +
     item.detail;
@@ -186,20 +201,31 @@ export function output(
     const { span } = finding.claim;
     const status =
       finding.classification === "unchecked" ? "unchecked" : finding.severity;
-    const label = color
-      ? styleText(
-          status === "error" ? "red" : status === "warning" ? "yellow" : "cyan",
-          status,
-        )
-      : status;
-    const lines = [
-      span.path +
-        ":" +
-        span.startLine +
-        ":" +
-        span.startColumn +
-        "  " +
+    const location = span.path + ":" + span.startLine + ":" + span.startColumn;
+    if (terminal) {
+      const label = styleText(
+        status === "error" ? ["bold", "magenta"] : "bold",
+        status.toUpperCase(),
+      );
+      const lines = [
         label +
+          "  " +
+          styleText("dim", finding.ruleId + " · " + finding.lifecycle),
+        styleText("bold", "  " + wrapped(finding.message, 2)),
+        field("Source", location),
+        ...(finding.before ?? []).map((item) =>
+          field("Before", describe(item)),
+        ),
+        ...finding.after.map((item) => field("After", describe(item))),
+        ...(finding.fix ? [field("Fix", finding.fix)] : []),
+      ];
+      process.stdout.write(lines.join("\n") + "\n\n");
+      continue;
+    }
+    const lines = [
+      location +
+        "  " +
+        status +
         "  " +
         finding.ruleId +
         "  [" +
@@ -215,12 +241,29 @@ export function output(
   if (report.policy.ignoredHeadChanges)
     process.stdout.write("Policy changes in the head snapshot were ignored.\n");
   if (!report.complete) {
-    process.stdout.write("Analysis incomplete (exit 2).\n");
+    const message = "Analysis incomplete (exit 2).";
+    process.stdout.write(
+      (terminal ? styleText("bold", message) : message) + "\n",
+    );
     return;
   }
   if (!report.coverage.claims)
     process.stdout.write("No supported claims were found.\n");
-  process.stdout.write(summary(report) + "\n");
+  const counts = summary(report);
+  if (terminal) {
+    const parts = counts.split(" | ");
+    const separator = "  ·  ";
+    const line = parts.join(separator);
+    const compact = [parts.slice(0, 2), parts.slice(2)]
+      .map((row) => row.join(separator))
+      .join("\n");
+    process.stdout.write(
+      styleText(
+        "bold",
+        wrap.boxWrap(line.length <= width ? line : compact, width),
+      ) + "\n",
+    );
+  } else process.stdout.write(counts + "\n");
   if (verbose)
     process.stdout.write(
       report.coverage.documents +

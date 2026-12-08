@@ -2,9 +2,11 @@
 import { fork } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { styleText } from "node:util";
 import {
   Command,
   CommanderError,
+  Help,
   InvalidArgumentError,
   Option,
 } from "commander";
@@ -108,12 +110,71 @@ function isolated(request: Request): Promise<Report> {
   });
 }
 
+const argv = process.argv.slice(2);
+const terminalWidth =
+  process.stdout.isTTY &&
+  process.env.NO_COLOR === undefined &&
+  !argv.includes("--no-color") &&
+  process.stdout.hasColors()
+    ? Math.min(process.stdout.columns || 80, 88)
+    : undefined;
+
 const program = new Command()
   .name("stale")
   .description("Catch broken documentation before someone else does.")
   .version(version)
   .exitOverride()
   .configureOutput({ writeErr: () => {} });
+
+if (terminalWidth !== undefined) {
+  const bold = (value: string) => styleText("bold", value);
+  program.configureHelp({
+    helpWidth: terminalWidth,
+    minWidthToWrap: 1,
+    styleTitle: bold,
+    styleCommandText: bold,
+    styleOptionTerm: bold,
+    styleSubcommandText: bold,
+    optionDescription(option) {
+      if (option.long === "--format")
+        return "text, json, or github (default: text)";
+      if (option.long === "--fail-on")
+        return "confirmed, review, or none (default: confirmed)";
+      if (option.long === "--verbose" || option.long === "--rule")
+        return option.description;
+      return Help.prototype.optionDescription.call(this, option);
+    },
+    formatItem(term, termWidth, description, helper) {
+      if (terminalWidth - termWidth >= 20 || !description)
+        return Help.prototype.formatItem.call(
+          this,
+          term,
+          termWidth,
+          description,
+          helper,
+        );
+      return (
+        "  " +
+        term +
+        "\n    " +
+        helper
+          .boxWrap(description, terminalWidth - 4)
+          .replaceAll("\n", "\n    ")
+      );
+    },
+  });
+}
+
+function examples(command: Command, ...lines: string[]) {
+  if (terminalWidth !== undefined)
+    command.addHelpText(
+      "after",
+      "\n" +
+        styleText("bold", "Examples:") +
+        "\n" +
+        lines.map((line) => "  " + line).join("\n"),
+    );
+}
 
 function options(command: Command) {
   return command
@@ -175,12 +236,7 @@ async function execute(mode: Request["mode"], parsed: Options) {
     ? failure(request, "invalid-options", problem)
     : await isolated(request);
   try {
-    output(
-      report,
-      format,
-      request.verbose,
-      color && !!process.stdout.isTTY && process.env.NO_COLOR === undefined,
-    );
+    output(report, format, request.verbose, color ? terminalWidth : undefined);
     process.exitCode = report.exitCode;
   } catch {
     process.stderr.write("stale: Could not write the requested report.\n");
@@ -188,14 +244,14 @@ async function execute(mode: Request["mode"], parsed: Options) {
   }
 }
 
-options(
+const scan = options(
   program
     .command("scan")
     .description("Scan current or historical documentation"),
 )
   .option("--ref <ref>", "scan an immutable Git commit")
   .action((parsed: Options) => execute("scan", parsed));
-options(
+const check = options(
   program
     .command("check")
     .description("Find newly broken claims between snapshots"),
@@ -208,6 +264,14 @@ options(
   .option("--include-existing", "show existing findings")
   .option("--gate-existing", "apply the gate to existing findings")
   .action((parsed: Options) => execute("check", parsed));
+examples(
+  program,
+  "stale scan",
+  "stale check --staged",
+  "stale explain file.link-missing",
+);
+examples(scan, "stale scan", "stale scan --format json");
+examples(check, "stale check --staged", "stale check --base main");
 program
   .command("rules")
   .description("List built-in rules")
@@ -230,7 +294,6 @@ program
     );
   });
 
-const argv = process.argv.slice(2);
 try {
   if (!argv.length) program.outputHelp();
   else await program.parseAsync();
@@ -249,7 +312,7 @@ try {
       "invalid-options",
       error.message,
     );
-    output(report, wantsJson ? "json" : "text", false, false);
+    output(report, wantsJson ? "json" : "text", false, terminalWidth);
     process.exitCode = 2;
   }
 }

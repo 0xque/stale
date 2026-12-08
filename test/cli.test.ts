@@ -10,6 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 import { afterEach, describe, expect, test } from "vitest";
 import type { Report } from "../src/report.js";
 import {
@@ -48,6 +49,74 @@ function json(root: string, ...args: string[]) {
   expect(result.status).toBe(report.exitCode);
   return report;
 }
+
+test("styles interactive help and findings while preserving plain and machine output", () => {
+  const root = fresh();
+  write(root, "README.md", "[broken](./missing.md)\n");
+  const run = (columns: number, env: NodeJS.ProcessEnv, ...args: string[]) => {
+    const terminal = `Object.assign(process.stdout, { isTTY: true, columns: ${columns}, hasColors: () => true })`;
+    return spawnSync(
+      process.execPath,
+      [
+        ...(columns
+          ? ["--import", "data:text/javascript," + encodeURIComponent(terminal)]
+          : []),
+        bin,
+        ...args,
+      ],
+      {
+        cwd: root,
+        encoding: "utf8",
+        env: { ...process.env, NO_COLOR: undefined, FORCE_COLOR: "1", ...env },
+        timeout: 15_000,
+      },
+    );
+  };
+  const plain = [
+    "README.md:1:1  error  file.link-missing  [current]",
+    "  Local link target missing.md is missing.",
+    "  After:  missing.md — local target absent",
+    "  Fix: Update the link or restore its target.",
+    "",
+    "1 confirmed | 0 review | 0 existing | 0 unchecked",
+    "",
+  ].join("\n");
+  const piped = run(0, {}, "scan");
+  expect(piped.status).toBe(1);
+  expect(piped.stdout).toBe(plain);
+  expect(run(80, { NO_COLOR: "", FORCE_COLOR: undefined }, "scan").stdout).toBe(
+    plain,
+  );
+  expect(run(80, {}, "scan", "--no-color").stdout).toBe(plain);
+  const machine = run(80, { NO_COLOR: undefined }, "scan", "--format", "json");
+  expect(machine.status).toBe(1);
+  expect(machine.stdout).toBe(stripVTControlCharacters(machine.stdout));
+  expect(JSON.parse(machine.stdout)).toMatchObject({ exitCode: 1 });
+  const failure = run(0, {}, "check");
+  expect(failure.status).toBe(2);
+  expect(failure.stdout).toBe("Analysis incomplete (exit 2).\n");
+  expect(failure.stderr).toBe(
+    "stale: This mode requires a Git working tree.\n",
+  );
+
+  for (const width of [42, 80]) {
+    const help = run(width, { NO_COLOR: undefined }, "check", "--help");
+    const stripped = stripVTControlCharacters(help.stdout);
+    expect(help.status).toBe(0);
+    expect(help.stdout).not.toBe(stripped);
+    expect(stripped).toContain("Examples:\n  stale check --staged");
+    expect(stripped.split("\n").every((line) => line.length <= width)).toBe(
+      true,
+    );
+  }
+  const styled = run(42, { NO_COLOR: undefined }, "scan");
+  const stripped = stripVTControlCharacters(styled.stdout);
+  expect(styled.status).toBe(1);
+  expect(styled.stdout).not.toBe(stripped);
+  expect(stripped).toContain("ERROR  file.link-missing · current");
+  expect(stripped).toContain("Source  README.md:1:1");
+  expect(stripped.split("\n").every((line) => line.length <= 42)).toBe(true);
+});
 
 describe("immutable public API checks", () => {
   test("reports an unchanged README, respects all snapshots and never runs target code", () => {
