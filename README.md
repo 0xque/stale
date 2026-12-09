@@ -1,5 +1,47 @@
 # Stale
 
-Catch broken documentation before someone else does.
+I wanted my PR to tell me when I broke the README, even if I never touched it.
 
-Stale is a local documentation checker for JavaScript and TypeScript repositories. The v0.1 preview is under development.
+Say a PR removes `createClient` from a package. The build passes, but the quickstart still tells everyone to import it. Stale compares the docs and code before and after the change, then points to the exact line that went stale. Fix the example or put the export back.
+
+## Try it
+
+Stale is a TypeScript CLI. You'll need Node.js 22 or newer and Git. This is the v0.1 preview, so grab the branch and build it locally for now:
+
+```sh
+git clone --branch stale-preview https://github.com/0xque/stale.git
+cd stale
+npm ci --ignore-scripts
+npm run build
+node benchmark/demo.mjs
+```
+
+The demo makes a small repo with that exact `createClient` break. To use Stale in your own repo, run `npm pack` here, then install the tarball from your project:
+
+```sh
+npm install -D /absolute/path/to/0xque-stale-0.1.0.tgz
+npx stale check
+```
+
+## What it checks
+
+- A relative Markdown link points to a file that isn't there.
+- A doc tells people to run an npm script the package doesn't have.
+- An example imports a name that's no longer exported by a local package.
+
+Use `scan` when you want to see what's broken now. Use `check` when you want to see what your change broke. By default, a check only fails for new confirmed errors, so old findings don't block your PR.
+
+```sh
+npx stale scan                  # Check the current checkout
+npx stale check                 # Compare your worktree with HEAD
+npx stale check --staged        # Check what you're about to commit
+npx stale check --base origin/main
+```
+
+For CI, `--format github` gives you annotations and `--format json` gives you a machine-readable report. Exit codes: `0` no findings that block the run, `1` a finding blocked it, `2` Stale couldn't complete the required checks.
+
+## Where it stops
+
+Everything runs locally. Stale reads files and Git snapshots without running your code, installing your project's dependencies, or fetching refs. It can't tell if a paragraph is misleading or a function now takes different arguments. If an export can't be resolved, Stale can leave it unchecked. Run with `--verbose` to see why.
+
+[CLI reference](docs/cli.md) · [Configuration](docs/configuration.md) · [Rules](docs/rules.md) · [CI setup](docs/ci.md) · [Benchmarks](benchmark/RESULTS.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)

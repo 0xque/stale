@@ -1,0 +1,33 @@
+name: Stale
+description: Check documentation against two available Git commits with a pinned copy of Stale.
+inputs:
+  base:
+    description: Full base commit SHA
+    required: true
+  head:
+    description: Full head commit SHA
+    required: true
+  path:
+    description: Target checkout relative to the job workspace
+    default: .
+  fail-on:
+    description: Gating threshold (confirmed, review, none)
+    default: confirmed
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
+      with:
+        node-version: "24"
+        package-manager-cache: false
+    - shell: bash
+      run: |
+        npm ci --ignore-scripts --prefix "$GITHUB_ACTION_PATH"
+        npm run build --prefix "$GITHUB_ACTION_PATH"
+    - shell: bash
+      env:
+        STALE_BASE: ${{ inputs.base }}
+        STALE_HEAD: ${{ inputs.head }}
+        STALE_PATH: ${{ inputs.path }}
+        STALE_FAIL_ON: ${{ inputs.fail-on }}
+      run: node "$GITHUB_ACTION_PATH/action/check.mjs"

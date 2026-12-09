@@ -1,0 +1,1447 @@
+{
+  "platform": "linux-x64",
+  "node": "v24.22.3",
+  "cpu": "AMD EPYC 9V74 80-Core Processor",
+  "synthetic": [
+    {
+      "id": "case-01-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-01-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-01-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-01-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-01-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-01-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-01-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-01-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-01-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-01-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-01-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-01-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-01-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-01-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-01-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-02-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-02-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-02-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-02-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-02-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-02-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-02-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-02-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-02-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-02-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-02-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-02-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-02-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-02-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-02-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-03-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-03-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-03-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-03-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-03-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-03-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-03-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-03-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-03-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-03-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-03-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-03-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-03-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-03-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-03-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-04-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-04-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-04-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-04-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-04-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-04-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-04-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-04-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-04-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-04-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-04-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-04-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-04-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-04-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-04-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-05-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-05-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-05-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-05-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-05-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-05-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-05-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-05-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-05-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-05-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-05-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-05-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-05-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-05-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-05-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-06-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-06-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-06-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-06-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-06-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-06-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-06-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-06-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-06-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-06-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-06-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-06-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-06-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-06-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-06-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-07-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-07-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-07-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-07-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-07-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-07-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-07-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-07-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-07-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-07-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-07-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-07-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-07-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-07-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-07-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-08-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-08-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-08-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-08-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-08-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-08-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-08-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-08-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-08-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-08-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-08-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-08-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-08-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-08-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-08-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-09-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-09-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-09-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-09-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-09-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-09-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-09-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-09-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-09-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-09-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-09-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-09-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-09-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-09-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-09-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-10-01",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-10-02",
+      "rule": "file.link-missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-10-03",
+      "rule": "script.missing",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-10-04",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-10-05",
+      "rule": "api.export-removed",
+      "expected": "positive",
+      "check": "confirmed",
+      "scan": "confirmed"
+    },
+    {
+      "id": "case-10-06",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-10-07",
+      "rule": "file.link-missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-10-08",
+      "rule": "file.link-missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-10-09",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-10-10",
+      "rule": "script.missing",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-10-11",
+      "rule": "script.missing",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-10-12",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-10-13",
+      "rule": "api.export-removed",
+      "expected": "negative",
+      "check": "clear",
+      "scan": "clear"
+    },
+    {
+      "id": "case-10-14",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    },
+    {
+      "id": "case-10-15",
+      "rule": "api.export-removed",
+      "expected": "unknown",
+      "check": "unchecked",
+      "scan": "unchecked"
+    }
+  ],
+  "competitorReports": [
+    {
+      "repo": "synthetic-01",
+      "tool": "doc-lag",
+      "status": 1,
+      "ms": 209,
+      "report": {
+        "schemaVersion": "1.0",
+        "tool": "doc-lag",
+        "mode": "diff",
+        "base": "513f76ff016c8ea27a008fe3ffdefc53e6c26f06",
+        "head": "adc16554e9499b21032b424d6243efea7c8380c2",
+        "findings": [
+          {
+            "id": "links.broken:packages/case-01-01/README.md:3:packages/case-01-01/topic.txt",
+            "ruleId": "links.broken",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`[Reference](./topic.txt#topic)` references a file that was deleted in this diff.",
+            "documentation": {
+              "path": "packages/case-01-01/README.md",
+              "line": 3
+            },
+            "evidence": [
+              {
+                "path": "packages/case-01-01/topic.txt",
+                "pointer": "deleted",
+                "base": "packages/case-01-01/topic.txt",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-01-01/topic.txt",
+              "kind": "deleted"
+            },
+            "suggestion": "Remove the broken link or restore the referenced file."
+          },
+          {
+            "id": "links.broken:packages/case-01-02/README.md:3:packages/case-01-02/topic.txt",
+            "ruleId": "links.broken",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`[Reference](./topic.txt#topic)` references a file that was deleted in this diff.",
+            "documentation": {
+              "path": "packages/case-01-02/README.md",
+              "line": 3
+            },
+            "evidence": [
+              {
+                "path": "packages/case-01-02/topic.txt",
+                "pointer": "deleted",
+                "base": "packages/case-01-02/topic.txt",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-01-02/topic.txt",
+              "kind": "deleted"
+            },
+            "suggestion": "Remove the broken link or restore the referenced file."
+          },
+          {
+            "id": "scripts.missing:packages/case-01-03/README.md:4:preview",
+            "ruleId": "scripts.missing",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`npm run preview` is documented but no longer exists in packages/case-01-03/package.json scripts.",
+            "documentation": {
+              "path": "packages/case-01-03/README.md",
+              "line": 4
+            },
+            "evidence": [
+              {
+                "path": "packages/case-01-03/package.json",
+                "pointer": "/scripts/preview",
+                "base": "echo preview",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-01-03/package.json",
+              "kind": "modified"
+            },
+            "suggestion": "Update the documented command or restore the script."
+          },
+          {
+            "id": "scripts.missing:packages/case-01-09/README.md:4:preview",
+            "ruleId": "scripts.missing",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`npm run preview` is documented but no longer exists in packages/case-01-03/package.json scripts.",
+            "documentation": {
+              "path": "packages/case-01-09/README.md",
+              "line": 4
+            },
+            "evidence": [
+              {
+                "path": "packages/case-01-03/package.json",
+                "pointer": "/scripts/preview",
+                "base": "echo preview",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-01-03/package.json",
+              "kind": "modified"
+            },
+            "suggestion": "Update the documented command or restore the script."
+          },
+          {
+            "id": "scripts.missing:packages/case-01-11/README.md:4:preview",
+            "ruleId": "scripts.missing",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`npm run preview` is documented but no longer exists in packages/case-01-03/package.json scripts.",
+            "documentation": {
+              "path": "packages/case-01-11/README.md",
+              "line": 4
+            },
+            "evidence": [
+              {
+                "path": "packages/case-01-03/package.json",
+                "pointer": "/scripts/preview",
+                "base": "echo preview",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-01-03/package.json",
+              "kind": "modified"
+            },
+            "suggestion": "Update the documented command or restore the script."
+          }
+        ],
+        "summary": {
+          "confirmed": 5,
+          "needsReview": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "repo": "synthetic-01",
+      "tool": "docs-drift",
+      "status": 0,
+      "ms": 66,
+      "report": {
+        "tool": "drift",
+        "workspace": "synthetic-01",
+        "generatedAt": "2026-12-08T19:38:39.034Z",
+        "summary": {
+          "total": 0,
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "files": 0
+        },
+        "issues": []
+      }
+    },
+    {
+      "repo": "synthetic-02",
+      "tool": "doc-lag",
+      "status": 1,
+      "ms": 247,
+      "report": {
+        "schemaVersion": "1.0",
+        "tool": "doc-lag",
+        "mode": "diff",
+        "base": "a872931b6474534ed79e60d8ed4fba3aa11a9af5",
+        "head": "5d0df915f6673e7462bf9e84434200f7cc051138",
+        "findings": [
+          {
+            "id": "links.broken:packages/case-02-01/README.md:3:packages/case-02-01/topic.txt",
+            "ruleId": "links.broken",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`[Reference](./topic.txt#topic)` references a file that was deleted in this diff.",
+            "documentation": {
+              "path": "packages/case-02-01/README.md",
+              "line": 3
+            },
+            "evidence": [
+              {
+                "path": "packages/case-02-01/topic.txt",
+                "pointer": "deleted",
+                "base": "packages/case-02-01/topic.txt",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-02-01/topic.txt",
+              "kind": "deleted"
+            },
+            "suggestion": "Remove the broken link or restore the referenced file."
+          },
+          {
+            "id": "links.broken:packages/case-02-02/README.md:3:packages/case-02-02/topic.txt",
+            "ruleId": "links.broken",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`[Reference](./topic.txt#topic)` references a file that was deleted in this diff.",
+            "documentation": {
+              "path": "packages/case-02-02/README.md",
+              "line": 3
+            },
+            "evidence": [
+              {
+                "path": "packages/case-02-02/topic.txt",
+                "pointer": "deleted",
+                "base": "packages/case-02-02/topic.txt",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-02-02/topic.txt",
+              "kind": "deleted"
+            },
+            "suggestion": "Remove the broken link or restore the referenced file."
+          },
+          {
+            "id": "scripts.missing:packages/case-02-03/README.md:4:preview",
+            "ruleId": "scripts.missing",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`npm run preview` is documented but no longer exists in packages/case-02-03/package.json scripts.",
+            "documentation": {
+              "path": "packages/case-02-03/README.md",
+              "line": 4
+            },
+            "evidence": [
+              {
+                "path": "packages/case-02-03/package.json",
+                "pointer": "/scripts/preview",
+                "base": "echo preview",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-02-03/package.json",
+              "kind": "modified"
+            },
+            "suggestion": "Update the documented command or restore the script."
+          },
+          {
+            "id": "scripts.missing:packages/case-02-09/README.md:4:preview",
+            "ruleId": "scripts.missing",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`npm run preview` is documented but no longer exists in packages/case-02-03/package.json scripts.",
+            "documentation": {
+              "path": "packages/case-02-09/README.md",
+              "line": 4
+            },
+            "evidence": [
+              {
+                "path": "packages/case-02-03/package.json",
+                "pointer": "/scripts/preview",
+                "base": "echo preview",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-02-03/package.json",
+              "kind": "modified"
+            },
+            "suggestion": "Update the documented command or restore the script."
+          },
+          {
+            "id": "scripts.missing:packages/case-02-11/README.md:4:preview",
+            "ruleId": "scripts.missing",
+            "status": "confirmed",
+            "severity": "warning",
+            "message": "`npm run preview` is documented but no longer exists in packages/case-02-03/package.json scripts.",
+            "documentation": {
+              "path": "packages/case-02-11/README.md",
+              "line": 4
+            },
+            "evidence": [
+              {
+                "path": "packages/case-02-03/package.json",
+                "pointer": "/scripts/preview",
+                "base": "echo preview",
+                "head": null
+              }
+            ],
+            "change": {
+              "path": "packages/case-02-03/package.json",
+              "kind": "modified"
+            },
+            "suggestion": "Update the documented command or restore the script."
+          }
+        ],
+        "summary": {
+          "confirmed": 5,
+          "needsReview": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "repo": "synthetic-02",
+      "tool": "docs-drift",
+      "status": 0,
+      "ms": 124,
+      "report": {
+        "tool": "drift",
+        "workspace": "synthetic-02",
+        "generatedAt": "2026-12-08T19:38:41.595Z",
+        "summary": {
+          "total": 0,
+          "critical": 0,
+          "high": 0,
+          "medium": 0,
+          "low": 0,
+          "files": 0
+        },
+        "issues": []
+      }
+    }
+  ],
+  "performance": [
+    {
+      "size": "small",
+      "docs": 100,
+      "sourceFiles": 1000,
+      "compilerGraphFiles": 1,
+      "runs": [
+        {
+          "status": 0,
+          "ms": 1455,
+          "peakRssKiB": 160168
+        },
+        {
+          "status": 0,
+          "ms": 1530,
+          "peakRssKiB": 160904
+        },
+        {
+          "status": 0,
+          "ms": 1200,
+          "peakRssKiB": 164312
+        },
+        {
+          "status": 0,
+          "ms": 1348,
+          "peakRssKiB": 159820
+        },
+        {
+          "status": 0,
+          "ms": 1298,
+          "peakRssKiB": 163416
+        }
+      ]
+    },
+    {
+      "size": "medium",
+      "docs": 500,
+      "sourceFiles": 5000,
+      "compilerGraphFiles": 1,
+      "runs": [
+        {
+          "status": 0,
+          "ms": 2061,
+          "peakRssKiB": 323420
+        },
+        {
+          "status": 0,
+          "ms": 1997,
+          "peakRssKiB": 326568
+        },
+        {
+          "status": 0,
+          "ms": 1883,
+          "peakRssKiB": 323244
+        },
+        {
+          "status": 0,
+          "ms": 2136,
+          "peakRssKiB": 321832
+        },
+        {
+          "status": 0,
+          "ms": 1994,
+          "peakRssKiB": 314744
+        }
+      ]
+    }
+  ]
+}
