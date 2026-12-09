@@ -349,6 +349,58 @@ export function analyze(
             "Link path escapes the repository or has ambiguous encoding.",
           ),
         ];
+      const routeSources = new Set(
+        policy.siteRoutes
+          .filter(
+            (route) => route.route === target && route.matches(claim.span.path),
+          )
+          .map((route) => route.source),
+      );
+      if (routeSources.size > 1)
+        return [key, unchecked("Site route mappings disagree.", target)];
+      const [source] = routeSources;
+      if (source) {
+        const fact = snapshot.lookup(source);
+        if (fact === "unknown")
+          return [
+            key,
+            unchecked(
+              "Mapped site route source is outside the authoritative file index.",
+              source,
+            ),
+          ];
+        if (fact === "present" && !snapshot.isRegular(source))
+          return [
+            key,
+            unchecked(
+              "Mapped site route source does not name a regular file.",
+              source,
+            ),
+          ];
+        return [
+          key,
+          fact === "present"
+            ? {
+                state: "valid",
+                message: "Mapped site route source exists.",
+                evidence: [
+                  evidence("mapped source present for " + target, source),
+                ],
+              }
+            : {
+                state: "invalid",
+                message:
+                  "Site route " +
+                  target +
+                  " maps to missing source " +
+                  source +
+                  ".",
+                evidence: [
+                  evidence("mapped source absent for " + target, source),
+                ],
+              },
+        ];
+      }
       const fact = snapshot.lookup(target);
       if (fact === "unknown")
         return [

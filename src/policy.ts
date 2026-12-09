@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import { z } from "zod";
 import picomatch from "picomatch";
@@ -75,6 +76,18 @@ const schemas = z
       )
       .max(100)
       .optional(),
+    siteRoutes: z
+      .array(
+        z.strictObject({
+          docs: pattern,
+          route: repoPath.refine(
+            (path) => !posix.extname(path) && !/[?#%]/.test(path),
+          ),
+          source: repoPath,
+        }),
+      )
+      .max(100)
+      .optional(),
     workspaceScopes: z
       .array(
         z.strictObject({
@@ -117,6 +130,15 @@ const schemas = z
         code: "custom",
         path: ["entrypoints"],
         message: "Duplicate mapping",
+      });
+    const routes = (config.siteRoutes ?? []).map(({ docs, route }) =>
+      JSON.stringify([docs, route]),
+    );
+    if (new Set(routes).size !== routes.length)
+      ctx.addIssue({
+        code: "custom",
+        path: ["siteRoutes"],
+        message: "Duplicate site route mapping",
       });
     const limits = config.limits;
     if (
@@ -185,6 +207,11 @@ export function parsePolicy(raw: string | undefined, origin: string) {
     inline: config.docs?.inline ?? true,
     rules: config.rules ?? {},
     entrypoints: config.entrypoints ?? [],
+    siteRoutes: (config.siteRoutes ?? []).map(({ docs, route, source }) => ({
+      matches: match([docs]),
+      route,
+      source,
+    })),
     workspaceScopes: (config.workspaceScopes ?? []).map((scope) => ({
       matches: match([scope.docs]),
       workspace: scope.workspace,
