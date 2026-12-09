@@ -23,6 +23,13 @@ Stale reads optional `.stale.jsonc` at the repository root. A scan uses its sele
       "source": "packages/sdk/src/index.ts",
     },
   ],
+  "siteRoutes": [
+    {
+      "docs": "docs/site/**",
+      "route": "docs/site/plugins",
+      "source": "docs/site/plugins.md",
+    },
+  ],
   "workspaceScopes": [
     { "docs": "packages/sdk/docs/**", "workspace": "packages/sdk" },
     { "docs": "README.md", "workspace": "." },
@@ -37,5 +44,11 @@ Stale reads optional `.stale.jsonc` at the repository root. A scan uses its sele
 ```
 
 All settings except schema version are optional. The default document glob is `**/*.md`. Documentation exclusions cover common versioned, archived, generated, and dependency folders as well as changelog and license Markdown. Override the configurable document globs with simple repository-relative patterns. Protected paths stay protected, including Git internals, dependency folders, credential stores, and environment files. Rule values are `error`, `warning`, and `off`. Workspace mappings that overlap and disagree leave the affected command unchecked. Duplicate entrypoint mappings are invalid.
+
+## Site routes
+
+A site generator might serve `plugins.md` at `plugins/`. In the example above, `[Plugins](./plugins/)` in `docs/site/guide.md` checks `docs/site/plugins.md` instead of looking for a literal `docs/site/plugins` path. `route` is the decoded, repository-relative link destination after resolving from the linking document, without a final slash, query, or fragment. It must be extensionless. The `docs` glob scopes which linking documents use the mapping, and `source` names the exact file to check in both Git snapshots.
+
+Stale does not load the site generator, guess file extensions, or contact the site. A missing mapped source is a source-file finding, not proof that the deployed page is down. Conflicting overlapping mappings and inaccessible or non-file sources are unchecked. Ordinary relative links and documents outside the glob keep the literal check. As with other policy, a check uses the trusted base configuration unless you select a trusted alternative.
 
 Limits can lower the preview defaults shown above. An inventory, byte, claim, graph, or worker limit can prevent completion. Stale tracks symlinks and submodules as unsupported and Git-ignored paths remain outside the worktree inventory. Inline suppression directives and writable baselines are outside this version.

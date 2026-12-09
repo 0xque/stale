@@ -2,7 +2,7 @@
 
 ## `file.link-missing`
 
-Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. It strips fragment and query suffixes and never follows network links. Generated paths, protected locations, ambiguous encodings, symlinks, and paths outside the analysis root are unchecked. Root-relative website links and fragment-only links are outside extraction. Anchors are outside validation.
+Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. It strips fragment and query suffixes and never follows network links. Generated paths, protected locations, ambiguous encodings, symlinks, and paths outside the analysis root are unchecked. Root-relative website links and fragment-only links are outside extraction. Anchors are outside validation. For clean site routes, [configure a source mapping](configuration.md#site-routes) in trusted policy. Stale verifies that exact source file, not the behavior of a deployed URL.
 
 ## `script.missing`
 

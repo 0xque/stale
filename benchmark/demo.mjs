@@ -11,12 +11,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const dir = mkdtempSync(join(tmpdir(), "stale-demo-"));
-const executable = process.argv[2]
-  ? resolve(process.argv[2])
-  : process.execPath;
+const args = process.argv.slice(2);
+const interactive = args.includes("--interactive");
+const executableArg = args.find((arg) => arg !== "--interactive");
+if (interactive && (!process.stdin.isTTY || !process.stdout.isTTY)) {
+  process.stderr.write("Run the interactive demo in a terminal.\n");
+  process.exit(2);
+}
+const executable = executableArg ? resolve(executableArg) : process.execPath;
 const localBin = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-const cliPrefix = process.argv[2] ? [] : [localBin];
+const cliPrefix = executableArg ? [] : [localBin];
+const dir = mkdtempSync(join(tmpdir(), "stale-demo-"));
 function git(...args) {
   const result = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
@@ -26,7 +31,11 @@ function show(label, args, expected) {
   process.stdout.write("\n" + label + "\n$ stale " + args.join(" ") + "\n");
   const result = spawnSync(executable, [...cliPrefix, ...args], {
     cwd: dir,
-    stdio: ["ignore", "inherit", "inherit"],
+    stdio: [
+      args.includes("--interactive") ? "inherit" : "ignore",
+      "inherit",
+      "inherit",
+    ],
     windowsHide: true,
   });
   process.stdout.write("Exit: " + result.status + "\n");
@@ -76,7 +85,15 @@ try {
   show("A  Valid documented export", ["scan", "--ref", "A"], 0);
   show(
     "B  Removed export, unchanged README",
-    ["check", "--base", "A", "--head", "B", "--direct"],
+    [
+      "check",
+      "--base",
+      "A",
+      "--head",
+      "B",
+      "--direct",
+      ...(interactive ? ["--interactive"] : []),
+    ],
     1,
   );
   show(

@@ -334,6 +334,117 @@ describe("file, script and lifecycle rules", () => {
     ).toBe(2);
   });
 
+  test("verifies explicit clean routes without guessing other links or trusting head-only policy", () => {
+    const root = fresh();
+    init(root);
+    const page = "docs/use/configure.md";
+    const docs = "docs/use/**";
+    const route = "docs/use/plugins";
+    const source = "docs/use/plugins.md";
+    const policy = [{ docs, route, source }];
+    write(
+      root,
+      ".stale.jsonc",
+      JSON.stringify({ schemaVersion: 1, siteRoutes: policy }),
+    );
+    write(root, page, "[plugins](./plugins/?view=examples#intro)\n");
+    write(root, source, "# Plugins\n");
+    write(root, "docs/use/other.md", "# Not an implicit route\n");
+    const base = commit(root, "Map the site route");
+    expect(json(root, "scan")).toMatchObject({
+      exitCode: 0,
+      coverage: { rules: { "file.link-missing": { valid: 1, confirmed: 0 } } },
+    });
+
+    write(
+      root,
+      page,
+      "[plugins](./plugins/?view=examples#intro)\n\n[other](./other)\n",
+    );
+    write(
+      root,
+      ".stale.jsonc",
+      JSON.stringify({
+        schemaVersion: 1,
+        siteRoutes: [
+          ...policy,
+          { docs, route: "docs/use/other", source: "docs/use/other.md" },
+        ],
+      }),
+    );
+    const head = commit(root, "Add an unmapped link and untrusted mapping");
+    expect(
+      json(root, "check", "--base", base, "--head", head, "--direct"),
+    ).toMatchObject({
+      exitCode: 1,
+      policy: { origin: "base", ignoredHeadChanges: true },
+      findings: [
+        {
+          lifecycle: "introduced",
+          classification: "confirmed",
+          after: [{ path: "docs/use/other" }],
+        },
+      ],
+    });
+
+    rmSync(join(root, source));
+    const removed = commit(root, "Remove the declared backing file");
+    expect(
+      json(root, "check", "--base", head, "--head", removed, "--direct"),
+    ).toMatchObject({
+      exitCode: 1,
+      findings: [
+        {
+          lifecycle: "regression",
+          classification: "confirmed",
+          message:
+            "Site route docs/use/plugins maps to missing source docs/use/plugins.md.",
+          before: [
+            {
+              path: source,
+              detail: "mapped source present for docs/use/plugins",
+            },
+          ],
+          after: [
+            {
+              path: source,
+              detail: "mapped source absent for docs/use/plugins",
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  test("does not claim a route when overlapping mappings disagree", () => {
+    const root = fresh();
+    write(root, "docs/guide.md", "[plugins](plugins)\n");
+    write(
+      root,
+      ".stale.jsonc",
+      JSON.stringify({
+        schemaVersion: 1,
+        siteRoutes: [
+          { docs: "docs/**", route: "docs/plugins", source: "docs/plugins.md" },
+          {
+            docs: "docs/guide.md",
+            route: "docs/plugins",
+            source: "docs/extensions.md",
+          },
+        ],
+      }),
+    );
+    expect(json(root, "scan", "--verbose")).toMatchObject({
+      exitCode: 0,
+      findings: [
+        {
+          classification: "unchecked",
+          message: "Site route mappings disagree.",
+        },
+      ],
+    });
+  });
+
   test("distinguishes existing, introduced, fixed, ambiguous and head-only policy changes", () => {
     const root = fresh();
     init(root);

@@ -6,26 +6,29 @@ Say a PR removes `createClient` from a package. The build passes, but the quicks
 
 ## Try it
 
-Stale is a TypeScript CLI. You'll need Node.js 22 or newer and Git. This is the v0.1 preview, so grab the branch and build it locally for now:
+Stale is a TypeScript CLI. Build this v0.1 preview from the default branch with Git and Node.js 24 (or Node 22.13+):
 
 ```sh
-git clone --branch stale-preview https://github.com/0xque/stale.git
+git clone https://github.com/0xque/stale.git
 cd stale
 npm ci --ignore-scripts
 npm run build
 node benchmark/demo.mjs
 ```
 
-The demo makes a small repo with that exact `createClient` break. To use Stale in your own repo, run `npm pack` here, then install the tarball from your project:
+The demo creates a temporary Git repo with that exact `createClient` break and leaves your checkout untouched. Run `node benchmark/demo.mjs --interactive` in a terminal to open the finding in the keyboard viewer. It shows the README line and the evidence from both commits. Press `q` to return to the demo.
+
+To use Stale in your own repo, run `npm pack` here, then install the tarball from your project:
 
 ```sh
 npm install -D /absolute/path/to/0xque-stale-0.1.0.tgz
 npx stale check
+npx stale check --staged --interactive
 ```
 
 ## What it checks
 
-- A relative Markdown link points to a file that isn't there.
+- A relative Markdown link points to a file that isn't there. If a site generator uses clean URLs, [map them to source files](docs/configuration.md#site-routes) rather than relying on guessed extensions.
 - A doc tells people to run an npm script the package doesn't have.
 - An example imports a name that's no longer exported by a local package.
 
