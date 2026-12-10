@@ -29,7 +29,7 @@ npx stale check --staged --interactive
 ## What it checks
 
 - A relative Markdown link points to a file that isn't there. If a site generator uses clean URLs, [map them to source files](docs/configuration.md#site-routes) rather than relying on guessed extensions.
-- A doc tells people to run an npm script the package doesn't have.
+- A shell example names a missing package script. Stale checks npm, pnpm, Yarn and Bun examples, and shows ambiguous cases as unchecked.
 - An example imports a name that's no longer exported by a local package.
 
 Use `scan` when you want to see what's broken now. Use `check` when you want to see what your change broke. By default, a check only fails for new confirmed errors, so old findings don't block your PR.

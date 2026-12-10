@@ -15,8 +15,8 @@ export const ruleInfo = {
     fix: "Update the link or restore its target.",
   },
   "script.missing": {
-    description: "A literal npm command names an undeclared script.",
-    fix: "Update the command or restore the npm script.",
+    description: "A package-manager command names an undeclared script.",
+    fix: "Update the command or restore the package script.",
   },
   "api.export-removed": {
     description: "A static import names an absent local public export.",

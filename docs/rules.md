@@ -6,7 +6,9 @@ Checks relative Markdown links and reference-style links against a case-sensitiv
 
 ## `script.missing`
 
-Checks a literal `npm run NAME` or `npm run-script NAME` in a shell fence or unambiguous inline example. Console fences require a `$ ` prompt. A literal `--prefix` starts at the repository root. Context otherwise comes from a configured workspace or the nearest manifest. A root monorepo README needs explicit context. Dynamic syntax, compound commands, block-level directory changes, `--if-present`, and the implicit npm `env` and `restart` commands are unsupported. An implicit npm `start` with a candidate `server.js` stays unchecked.
+Checks literal script invocations through npm, pnpm, Yarn, and Bun. For npm this includes both explicit run or run-script commands and its test, start, and stop shortcuts. Common literal pnpm and Yarn shorthands also count. If the manager can resolve an undeclared name through another route, such as a dependency binary, Stale records it as unchecked instead of claiming the command is broken. An implicit npm start with a candidate `server.js` is also unchecked.
+
+Shell fences and configured inline examples are inspected as text. Console fences require a `$ ` prompt. A literal npm `--prefix` is relative to the repository root; other workspace context comes from trusted configuration or the nearest manifest. Within one simple fence, `git clone URL` followed by `cd NAME` can establish repository-root context only when the URL matches the checkout's local Git origin and the folder name matches the literal clone destination. No Git origin, a different repo, other directory changes, arbitrary shell syntax, and package-manager flags that may change selection are left unchecked. Stale never runs the examples or contacts the clone URL.
 
 ## `api.export-removed`
 
