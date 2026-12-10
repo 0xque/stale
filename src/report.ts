@@ -264,6 +264,15 @@ export function output(
       ) + "\n",
     );
   } else process.stdout.write(counts + "\n");
+  const scripts = report.coverage.rules["script.missing"];
+  if (scripts.claims)
+    process.stdout.write(
+      "Package scripts: " +
+        (scripts.claims - scripts.unchecked) +
+        " checked | " +
+        scripts.unchecked +
+        " unchecked\n",
+    );
   if (verbose)
     process.stdout.write(
       report.coverage.documents +

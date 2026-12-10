@@ -307,6 +307,12 @@
             },
             "explicitCwd": {
               "type": "string"
+            },
+            "manager": {
+              "enum": ["pnpm", "yarn", "bun"]
+            },
+            "possibleFallback": {
+              "const": true
             }
           },
           "additionalProperties": false

@@ -18,7 +18,13 @@ export type Span = {
 
 type ClaimData =
   | { kind: "file-link"; target: string }
-  | { kind: "script"; script: string; explicitCwd?: string }
+  | {
+      kind: "script";
+      script: string;
+      explicitCwd?: string;
+      manager?: "pnpm" | "yarn" | "bun";
+      possibleFallback?: true;
+    }
   | {
       kind: "import";
       specifier: string;
@@ -88,52 +94,200 @@ const scriptKind: Readonly<Record<string, ts.ScriptKind>> = {
   jsx: ts.ScriptKind.JSX,
 };
 
-function command(text: string, consoleFence: boolean): ClaimData | undefined {
-  let input = text.trim();
-  if (consoleFence) {
-    if (!input.startsWith("$ ")) return undefined;
-    input = input.slice(2).trim();
+type PackageManager = "npm" | "pnpm" | "yarn" | "bun";
+const managers = /^(npm|pnpm|yarn|bun)(?=\s|$)/;
+const scriptName = /^[A-Za-z0-9_][\w:.-]{0,119}$/;
+const npmLifecycle = /^(?:start|stop|test|restart)$/;
+const nonScriptVerbs = new Set(
+  "add audit bin cache ci config create dedupe deploy doctor dlx exec fetch help import info init install link login logout outdated pack patch patch-commit pm prune publish rebuild remove rm root search setup store unlink update upgrade up version why workspace workspaces x".split(
+    " ",
+  ),
+);
+const unsupportedScript = (manager: string, reason: string): ClaimData => ({
+  kind: "unsupported",
+  ruleId: "script.missing",
+  identity: manager === "npm" ? "npm-run" : manager + "-script",
+  reason,
+});
+const literal = (value: string | undefined) =>
+  value?.replace(/^(['"])(.*)\1$/, "$2");
+
+function shellWords(input: string) {
+  if (/[\n\r$&;|<>*?{}()[\x60\\]/.test(input)) return undefined;
+  const words = input.match(/"[^"]*"|'[^']*'|[^\s"']+/g) ?? [];
+  return words.join(" ") === input.replace(/[ \t]+/g, " ") ? words : undefined;
+}
+
+function command(input: string): ClaimData | undefined {
+  if (!input || input.startsWith("#")) return undefined;
+  const match = managers.exec(input);
+  if (!match) {
+    const wrapped =
+      /(?:^|[;&|]\s*|^(?:(?:[A-Za-z_]\w*=\S*|env|corepack|command|sudo)\s+)+)(npm|pnpm|yarn|bun)\s+/.exec(
+        input,
+      );
+    return wrapped &&
+      command(input.slice(wrapped.index + wrapped[0].lastIndexOf(wrapped[1]!)))
+      ? unsupportedScript(
+          wrapped[1]!,
+          "Package script is wrapped in unsupported shell syntax.",
+        )
+      : undefined;
   }
+  const manager = match[1] as PackageManager;
+  const rest = input.slice(manager.length).trim();
+  const first = rest.split(/[\s;&|<>]/, 1)[0] ?? "";
+  if (!first || /^(?:--help|--version|-h|-v)$/.test(rest)) return undefined;
   if (
-    !/^npm(?:[ \t]+|$)/.test(input) ||
-    !/(?:^|\s)run(?:-script)?(?:\s|$)/.test(input)
+    manager === "npm" &&
+    !npmLifecycle.test(first) &&
+    first !== "run" &&
+    first !== "run-script" &&
+    !(
+      first.startsWith("-") &&
+      /\s(?:run(?:-script)?|start|stop|test|restart)(?=\s|[;&|<>]|$)/.test(rest)
+    )
   )
     return undefined;
-  const unsupported: ClaimData = {
-    kind: "unsupported",
-    ruleId: "script.missing",
-    reason:
-      "npm example uses unsupported shell syntax, options or a dynamic script.",
-    identity: "npm-run",
-  };
-  if (/[\n\r$&;|<>*?{}[`\\]/.test(input)) return unsupported;
-  const tokens = input.match(/"[^"]*"|'[^']*'|[^\s"']+/g) ?? [];
-  if (tokens.join(" ") !== input.replace(/[ \t]+/g, " ")) return unsupported;
-  const literal = (token: string | undefined) =>
-    token?.replace(/^(['"])(.*)\1$/, "$2");
-  let start = 1;
+  if (manager !== "npm" && nonScriptVerbs.has(first)) return undefined;
+  const unsupported = unsupportedScript(
+    manager,
+    manager +
+      " example uses unsupported shell syntax, options or a dynamic script.",
+  );
+  const tokens = shellWords(input);
+  if (!tokens) return unsupported;
+  let cursor = 1;
   let explicitCwd: string | undefined;
-  if (tokens[start] === "--prefix") {
-    const prefix = literal(tokens[start + 1])
+  if (manager === "npm" && tokens[cursor] === "--prefix") {
+    const prefix = literal(tokens[cursor + 1])
       ?.replace(/^\.\//, "")
       .replace(/\/$/, "");
     if (!prefix || !safePath(prefix)) return unsupported;
     explicitCwd = prefix;
-    start += 2;
+    cursor += 2;
   }
-  if (!/^run(?:-script)?$/.test(tokens[start] ?? "")) return unsupported;
-  const script = literal(tokens[start + 1]);
-  if (!script || !/^[A-Za-z0-9_][\w:.-]{0,119}$/.test(script))
+  const verb = tokens[cursor];
+  const explicit =
+    verb === "run" || (manager === "npm" && verb === "run-script");
+  if (manager === "npm" && !explicit && !npmLifecycle.test(verb ?? ""))
     return unsupported;
-  const params = tokens.slice(start + 2);
-  if (params.length && params[0] !== "--") return unsupported;
+  const script = literal(tokens[cursor + Number(explicit)]);
   if (
-    script === "env" ||
-    script === "restart" ||
+    !script ||
+    !scriptName.test(script) ||
     /^(?:NAME|SCRIPT|SCRIPT_NAME)$/.test(script)
   )
     return unsupported;
-  return { kind: "script", script, ...(explicitCwd ? { explicitCwd } : {}) };
+  const params = tokens.slice(cursor + Number(explicit) + 1);
+  if (params.length && params[0] !== "--") return unsupported;
+  if (manager === "npm" && (script === "env" || script === "restart"))
+    return unsupported;
+  return {
+    kind: "script",
+    script,
+    ...(explicitCwd ? { explicitCwd } : {}),
+    ...(manager === "npm" ? {} : { manager }),
+    ...(manager === "yarn" ||
+    manager === "bun" ||
+    (manager === "pnpm" && !explicit)
+      ? { possibleFallback: true as const }
+      : {}),
+  };
+}
+
+function repositoryAddress(value: string | undefined) {
+  const match =
+    value &&
+    (/^(?:https?:\/\/|ssh:\/\/git@)([A-Za-z0-9.-]+)\/([\w.-]+(?:\/[\w.-]+)+)\/?$/.exec(
+      value,
+    ) ??
+      /^git@([A-Za-z0-9.-]+):([\w.-]+(?:\/[\w.-]+)+)\/?$/.exec(value));
+  if (!match) return undefined;
+  const path = match[2]!.replace(/\.git$/, "");
+  if (
+    !safePath(path) ||
+    path.split("/").some((segment) => segment.startsWith("."))
+  )
+    return undefined;
+  return match[1]!.toLowerCase() + "/" + path;
+}
+
+function cloneDirectory(input: string, origin: string | undefined) {
+  if (!origin) return undefined;
+  const words = shellWords(input);
+  if (
+    words?.[0] !== "git" ||
+    words[1] !== "clone" ||
+    ![3, 4].includes(words.length)
+  )
+    return undefined;
+  const source = repositoryAddress(literal(words[2]));
+  if (!source || source !== origin) return undefined;
+  const directory = literal(words[3]) ?? posix.basename(source);
+  return /^[A-Za-z0-9_][\w.-]*$/.test(directory) ? directory : undefined;
+}
+
+function shellClaims(
+  lines: string[],
+  consoleFence: boolean,
+  origin: string | undefined,
+) {
+  const inputs = lines.map((line) => {
+    const input = line.trim();
+    return consoleFence
+      ? input.startsWith("$ ")
+        ? input.slice(2).trim()
+        : ""
+      : input;
+  });
+  // Don't try to interpret control structures or multiline expansions as standalone commands.
+  const unsafe =
+    /\\\s*\n|(?:^|[^<])<<|(?:&&|\|\||\|)[ \t]*\n|\b(?:then|fi|done|esac)\s*(?:\n|$)|(?:^|\n)[ \t]*(?:source|alias|function|eval|exec|if|for|while|until|case)\b|(?:^|\n)[ \t]*\.(?=\s)/m.test(
+      inputs.join("\n"),
+    );
+  let pendingClone: string | undefined;
+  let cwd: "implicit" | "root" | "unknown" = "implicit";
+  return inputs.map((input) => {
+    if (!input || input.startsWith("#")) return undefined;
+    const data = command(input);
+    if (!unsafe && /^(?:cd|pushd|popd)(?:\s|$)/.test(input)) {
+      const words = shellWords(input);
+      const target = literal(words?.[1])
+        ?.replace(/^\.\//, "")
+        .replace(/\/$/, "");
+      cwd =
+        words?.[0] === "cd" &&
+        words.length === 2 &&
+        pendingClone &&
+        target === pendingClone
+          ? "root"
+          : "unknown";
+      pendingClone = undefined;
+    } else {
+      if (
+        /[;&|]\s*(?:cd|pushd|popd)(?:\s|$)|^(?:builtin|command)\s+(?:cd|pushd|popd)(?:\s|$)/.test(
+          input,
+        )
+      )
+        cwd = "unknown";
+      pendingClone =
+        !unsafe && cwd !== "unknown"
+          ? cloneDirectory(input, origin)
+          : undefined;
+    }
+    if (!data || data.kind !== "script") return data;
+    if (unsafe || cwd === "unknown")
+      return unsupportedScript(
+        data.manager ?? "npm",
+        unsafe
+          ? "Shell block uses unsupported multiline control syntax."
+          : "Package script runs after a directory change that could not be verified.",
+      );
+    return cwd === "root" && !data.explicitCwd
+      ? { ...data, explicitCwd: "." }
+      : data;
+  });
 }
 
 function destination(url: string) {
@@ -168,7 +322,12 @@ function plain(node: {
   );
 }
 
-export function extract(path: string, text: string, inline: boolean): Claim[] {
+export function extract(
+  path: string,
+  text: string,
+  inline: boolean,
+  originUrl?: string,
+): Claim[] {
   const tree = parser.parse(text);
   const positions = new Locations(path, text);
   const definitions = new Map<string, Definition>();
@@ -218,8 +377,8 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
       if (target) add({ kind: "file-link", target });
     }
     if (node.type === "inlineCode" && inline) {
-      const data = command(node.value, false);
-      if (data?.kind === "script") add(data);
+      const data = command(node.value.trim());
+      if (data) add(data);
     }
     if (
       node.type !== "code" ||
@@ -257,27 +416,17 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
       return block;
     };
     if (shell.test(node.lang)) {
-      if (
-        /\\\s*\n|(?:^|[^<])<<|(?:&&|\|\||\|)[ \t]*\n|\b(?:then|fi|done)\s*(?:\n|$)|(?:^|\n)[ \t]*(?:\$[ \t]+)?(?:cd|pushd|popd|source|alias|function)\b/m.test(
-          node.value,
-        )
-      ) {
-        if (/\bnpm[ \t]+[^\n]*\brun(?:-script)?\b/.test(node.value)) {
-          add({
-            kind: "unsupported",
-            ruleId: "script.missing",
-            reason: "Shell block has unsupported multiline control syntax.",
-            identity: "npm-run",
-          });
-        }
-        return;
-      }
+      const data = shellClaims(
+        lines,
+        node.lang.toLowerCase() === "console",
+        repositoryAddress(originUrl),
+      );
       let start = 0;
-      for (const line of lines) {
-        const data = command(line, node.lang.toLowerCase() === "console");
-        if (data)
+      for (const [index, line] of lines.entries()) {
+        const claim = data[index];
+        if (claim)
           add(
-            data,
+            claim,
             snippetSpan(
               start + line.length - line.trimStart().length,
               start + line.trimEnd().length,

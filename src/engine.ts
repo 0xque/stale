@@ -279,6 +279,7 @@ export function analyze(
   coverage.skippedDocuments = eligible.length - documents.length;
   const results: Result[] = [];
   snapshot.preload(documents);
+  const origin = snapshot.repositoryOrigin();
   const claims = documents.flatMap((path) => {
     const text = snapshot.read(path);
     if (
@@ -289,7 +290,7 @@ export function analyze(
         "Required Markdown content is unavailable, undecodable, or exceeds the file limit.",
       );
     }
-    return extract(path, text, policy.inline);
+    return extract(path, text, policy.inline, origin);
   });
   if (claims.length > 100_000)
     throw new Error("Documentation claim limit exceeded.");
@@ -454,7 +455,9 @@ export function analyze(
       if (!directory)
         return [
           key,
-          unchecked("npm workspace context is missing or ambiguous."),
+          unchecked(
+            "Package script workspace context is missing or ambiguous.",
+          ),
         ];
       const manifestPath = fileIn(directory, "package.json");
       const data = manifests!.manifest(directory);
@@ -474,30 +477,45 @@ export function analyze(
           ),
         ];
       }
+      const manager = claim.manager ?? "npm";
+      if (object(data.scripts) && Object.hasOwn(data.scripts, claim.script))
+        return [
+          key,
+          {
+            state: "valid",
+            message: "Package script is declared.",
+            evidence: [evidence("script declared", manifestPath)],
+          },
+        ];
+      if (claim.possibleFallback)
+        return [
+          key,
+          unchecked(
+            manager +
+              " does not declare this script; an executable or another fallback may supply it.",
+            manifestPath,
+          ),
+        ];
       if (
+        manager === "npm" &&
         claim.script === "start" &&
-        snapshot.lookup(fileIn(directory, "server.js")) !== "absent" &&
-        !(object(data.scripts) && Object.hasOwn(data.scripts, "start"))
-      ) {
+        snapshot.lookup(fileIn(directory, "server.js")) !== "absent"
+      )
         return [
           key,
           unchecked("npm may supply an implicit start script.", manifestPath),
         ];
-      }
       return [
         key,
-        object(data.scripts) && Object.hasOwn(data.scripts, claim.script)
-          ? {
-              state: "valid",
-              message: "npm script is declared.",
-              evidence: [evidence("script declared", manifestPath)],
-            }
-          : {
-              state: "invalid",
-              message:
-                "npm run " + claim.script + " refers to an undeclared script.",
-              evidence: [evidence("script absent", manifestPath)],
-            },
+        {
+          state: "invalid",
+          message:
+            manager +
+            " run " +
+            claim.script +
+            " refers to an undeclared script.",
+          evidence: [evidence("script absent", manifestPath)],
+        },
       ];
     }
 

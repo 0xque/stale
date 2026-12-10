@@ -167,6 +167,29 @@ export class Git {
     return result.stdout;
   }
 
+  origin() {
+    try {
+      const result = this.run(
+        [
+          "config",
+          "--local",
+          "--no-includes",
+          "--null",
+          "--get-all",
+          "remote.origin.url",
+        ],
+        undefined,
+        8192,
+      );
+      if (result.status !== 0) return undefined;
+      const [url, terminator, ...extra] = decode(result.stdout).split("\u0000");
+      if (url && terminator === "" && extra.length === 0) return url;
+    } catch {
+      // Origin is optional context, never a requirement for ordinary analysis.
+    }
+    return undefined;
+  }
+
   commit(ref: string) {
     if (!ref || ref.length > 1024 || /[\u0000-\u001f\u007f]/.test(ref))
       throw new Error("Invalid Git commit reference.");
@@ -400,6 +423,10 @@ export class Snapshot {
         this.directoryNames.add(parts.slice(0, index).join("/"));
       }
     }
+  }
+
+  repositoryOrigin() {
+    return this.git?.origin();
   }
 
   get meta() {

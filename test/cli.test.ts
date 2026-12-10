@@ -734,3 +734,165 @@ test("uses bounded Git plumbing with odd paths, sparse entries and conflicting i
   expect(json(root, "check", "--staged", "--fail-on", "none").exitCode).toBe(2);
   expect(json(root, "scan", "--ref", base).exitCode).toBe(1);
 });
+
+describe("package script coverage regressions", () => {
+  test("checks all four managers and reports unresolved fallback names instead of hiding them", () => {
+    const root = fresh();
+    write(
+      root,
+      "package.json",
+      JSON.stringify({
+        scripts: {
+          lint: "exit 91",
+          build: "exit 92",
+          dev: "exit 93",
+          test: "exit 94",
+          start: "exit 95",
+        },
+      }),
+    );
+    const lines = [
+      "pnpm lint",
+      "yarn build",
+      "bun run dev",
+      "npm test",
+      "npm start",
+      "pnpm run deleted",
+      "pnpm maybe-bin",
+      "yarn run maybe-bin",
+      "bun run maybe-file",
+      "pnpm --filter web lint",
+      "npm test && pnpm lint",
+      "npm ci --ignore-scripts",
+    ];
+    write(
+      root,
+      "README.md",
+      ["\x60\x60\x60sh", ...lines, "\x60\x60\x60", ""].join("\n"),
+    );
+    const result = json(root, "scan", "--rule", "script.missing");
+    expect(result.exitCode).toBe(1);
+    expect(result.coverage.rules["script.missing"]).toEqual({
+      claims: 11,
+      valid: 5,
+      unchecked: 5,
+      confirmed: 1,
+    });
+    expect(
+      result.findings.find((item) => item.classification === "confirmed"),
+    ).toMatchObject({
+      claim: { script: "deleted", manager: "pnpm", span: { startLine: 7 } },
+    });
+    expect(cli(root, "scan").stdout).toContain(
+      "Package scripts: 6 checked | 5 unchecked",
+    );
+  });
+
+  test("checks the shipped quickstart and catches a removed build script at the exact line", () => {
+    const root = fresh();
+    init(root);
+    const source = readFileSync(
+      new URL("../README.md", import.meta.url),
+      "utf8",
+    );
+    const start = source.indexOf("\x60\x60\x60sh\ngit clone ");
+    const finish = source.indexOf("\n\x60\x60\x60", start + 7);
+    expect(start).toBeGreaterThan(-1);
+    expect(finish).toBeGreaterThan(start);
+    const block = source.slice(start, finish + 4) + "\n";
+    git(root, "remote", "add", "origin", "git@github.com:0xque/stale.git");
+    write(root, "README.md", block);
+    write(root, "package.json", '{"scripts":{"build":"exit 99"}}');
+    commit(root, "Quickstart working");
+    expect(
+      json(root, "scan", "--rule", "script.missing").coverage.rules[
+        "script.missing"
+      ],
+    ).toEqual({ claims: 1, unchecked: 0, valid: 1, confirmed: 0 });
+    write(root, "package.json", '{"scripts":{}}');
+    expect(json(root, "check", "--rule", "script.missing")).toMatchObject({
+      exitCode: 1,
+      findings: [
+        {
+          lifecycle: "regression",
+          after: [{ path: "package.json" }],
+          claim: {
+            script: "build",
+            explicitCwd: ".",
+            span: { path: "README.md", startLine: 5 },
+          },
+        },
+      ],
+    });
+  });
+
+  test("checks an explicit clone destination only for the current repo", () => {
+    const root = fresh();
+    init(root);
+    git(root, "remote", "add", "origin", "https://github.com/owner/real.git");
+    write(root, "package.json", '{"scripts":{"lint":"exit 90"}}');
+    write(root, "docs/package.json", '{"scripts":{}}');
+    write(
+      root,
+      "docs/setup.md",
+      [
+        "\x60\x60\x60console",
+        "$ git clone https://github.com/owner/real.git scratch",
+        "$ cd ./scratch/",
+        "an output line with yarn build",
+        "$ pnpm lint",
+        "$ cd somewhere-else",
+        "$ npm run lint",
+        "\x60\x60\x60",
+        "",
+      ].join("\n"),
+    );
+    const rule = ["scan", "--rule", "script.missing"];
+    expect(json(root, ...rule).coverage.rules["script.missing"]).toEqual({
+      claims: 2,
+      unchecked: 1,
+      valid: 1,
+      confirmed: 0,
+    });
+    git(
+      root,
+      "remote",
+      "set-url",
+      "origin",
+      "https://github.com/someone/real.git",
+    );
+    expect(json(root, ...rule).coverage.rules["script.missing"]).toEqual({
+      claims: 2,
+      unchecked: 2,
+      valid: 0,
+      confirmed: 0,
+    });
+    git(root, "remote", "remove", "origin");
+    expect(json(root, ...rule).coverage.rules["script.missing"].unchecked).toBe(
+      2,
+    );
+  });
+
+  test("does not silently skip scripts after unsupported shell control syntax", () => {
+    const root = fresh();
+    write(root, "package.json", '{"scripts":{"build":"exit 90"}}');
+    write(
+      root,
+      "README.md",
+      [
+        "\x60\x60\x60bash",
+        "if true; then",
+        "  yarn build",
+        "  bun run dev",
+        "fi",
+        "\x60\x60\x60",
+        "",
+      ].join("\n"),
+    );
+    expect(
+      json(root, "scan", "--rule", "script.missing").coverage.rules[
+        "script.missing"
+      ],
+    ).toEqual({ claims: 2, unchecked: 2, valid: 0, confirmed: 0 });
+  });
+});
