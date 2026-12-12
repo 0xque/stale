@@ -10,9 +10,10 @@ const temp = mkdtempSync(join(tmpdir(), "stale-pack-"));
 const npm = process.env.npm_execpath;
 if (!npm) throw new Error("Run this check with npm run test:pack.");
 
-function run(bin, args, cwd, expected = 0) {
+function run(bin, args, cwd, expected = 0, input) {
   const result = spawnSync(bin, args, {
     cwd,
+    input,
     encoding: "utf8",
     timeout: 120_000,
   });
@@ -49,6 +50,7 @@ try {
     "LICENSE",
     "dist/cli.js",
     "dist/worker.js",
+    "dist/mcp.js",
   ])
     assert(paths.has(required), required);
   for (const path of paths)
@@ -103,8 +105,27 @@ try {
     ).exitCode,
     2,
   );
+  const request = JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "tools/call",
+    params: { name: "stale_check", arguments: {} },
+  });
+  const response = JSON.parse(
+    run(
+      process.execPath,
+      [npm, "exec", "--offline", "--", "stale-mcp"],
+      temp,
+      0,
+      request + "\n",
+    ),
+  );
+  assert.equal(
+    response.result.structuredContent.findings[0].ruleId,
+    "file.link-missing",
+  );
   process.stdout.write(
-    "Verified packed and installed CLI (help, version, scan, check, JSON, exit 0/1/2).\n",
+    "Verified packed and installed CLI and MCP (help, version, scan, check, JSON, exit 0/1/2).\n",
   );
 } finally {
   rmSync(temp, { recursive: true, force: true });

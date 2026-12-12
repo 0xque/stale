@@ -7,7 +7,8 @@
     "node": ">=22.13.0"
   },
   "bin": {
-    "stale": "./dist/cli.js"
+    "stale": "./dist/cli.js",
+    "stale-mcp": "./dist/mcp.js"
   },
   "files": [
     "dist/",
@@ -17,7 +18,7 @@
   "license": "MIT",
   "repository": "github:0xque/stale",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
+    "build": "tsc -p tsconfig.build.json && node -e \"for (const file of ['dist/cli.js', 'dist/mcp.js']) require('node:fs').chmodSync(file, 0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && vitest run --testTimeout 60000",
     "lint": "eslint src test",

@@ -13,6 +13,21 @@ npx @0xque/stale check
 
 The first invocation of npx may download the CLI. Stale itself runs offline. Use `scan` for all current findings and `check` for changes since HEAD. Existing broken references stay out of the default gate.
 
+## Read-only MCP server
+
+After publication, launch the server in the repository you want to check. For clients with an `mcpServers` configuration, use this entry.
+
+<!-- prettier-ignore -->
+```json
+{
+  "mcpServers": {
+    "stale": { "command": "npx", "args": ["-y", "--package=@0xque/stale", "stale-mcp"] }
+  }
+}
+```
+
+For offline use, point the client at a trusted, already installed `stale-mcp` executable. The stdio server exposes `stale_scan`, `stale_check` and `stale_rules`. Pass `{"staged": true}` or `{"base": "origin/main"}` to `stale_check`. The structured report includes findings and the CLI exit code. The server accepts no working directory override and runs no project scripts.
+
 ## Build locally before publication
 
 Say a PR removes `createClient` from a package. The build passes, but the quickstart still tells everyone to import it. Stale compares the docs and code before and after the change, then points to the exact line that went stale. Fix the example or put the export back.
@@ -46,7 +61,10 @@ npx stale check --staged --interactive
 - A Mintlify, Nextra, or Fumadocs navigation entry points to a missing page.
 - A backticked repository path still names a file removed since the base snapshot.
 - A documented npm, pnpm, Yarn, or Bun command names an undeclared package script.
+- A documented long flag disappears from a root package binary using static util.parseArgs, Commander or yargs declarations.
 - An example imports a name that's no longer exported by a local package.
+
+AGENTS.md, CLAUDE.md and .github/copilot-instructions.md stay in scope even with custom documentation globs.
 
 Use `scan` when you want to see what's broken now. Use `check` when you want to see what your change broke. By default, a check only fails for new confirmed errors, so old findings don't block your PR.
 
