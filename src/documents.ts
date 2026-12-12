@@ -1,6 +1,14 @@
 import { posix } from "node:path";
 import ts from "typescript";
 import { unified } from "unified";
+import GithubSlugger from "github-slugger";
+import remarkMdx from "remark-mdx";
+import frontmatter from "remark-frontmatter";
+import {
+  parseTree,
+  type Node as JsonNode,
+  type ParseError,
+} from "jsonc-parser";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import type { Definition, RootContent } from "mdast";
@@ -17,7 +25,12 @@ export type Span = {
 };
 
 type ClaimData =
-  | { kind: "file-link"; target: string }
+  | {
+      kind: "file-link";
+      target: string;
+      mode?: "path" | "nav";
+      fragment?: string;
+    }
   | { kind: "script"; script: string; explicitCwd?: string }
   | {
       kind: "import";
@@ -27,7 +40,7 @@ type ClaimData =
     }
   | {
       kind: "unsupported";
-      ruleId: "script.missing" | "api.export-removed";
+      ruleId: "file.link-missing" | "script.missing" | "api.export-removed";
       reason: string;
       identity: string;
     };
@@ -77,7 +90,11 @@ class Locations {
   }
 }
 
-const parser = unified().use(remarkParse).use(remarkGfm);
+const parser = unified()
+  .use(remarkParse)
+  .use(remarkGfm)
+  .use(frontmatter, ["yaml", "toml"]);
+const mdxParser = parser().use(remarkMdx);
 const shell = /^(?:bash|sh|shell|console)$/i;
 const scriptKind: Readonly<Record<string, ts.ScriptKind>> = {
   ts: ts.ScriptKind.TS,
@@ -128,10 +145,10 @@ function command(text: string): ClaimData | undefined {
       ))
   )
     return unsupported;
-  if (!explicit && tokens[0] === "bun" && verb === "test")
+  if (!explicit && tokens[0] === "bun" && /^(test|build)$/.test(verb))
     return {
       ...unsupported,
-      reason: "bun test invokes the built-in test runner.",
+      reason: "This Bun command invokes a built-in tool.",
     };
   const script = explicit ? literal(tokens[start + 1]) : verb;
   if (!script || !/^[A-Za-z0-9_][\w:.-]{0,119}$/.test(script))
@@ -145,11 +162,6 @@ function command(text: string): ClaimData | undefined {
   )
     return unsupported;
   return { kind: "script", script, ...(explicitCwd ? { explicitCwd } : {}) };
-}
-
-function destination(url: string) {
-  if (!url || /^(?:[#/]|[a-z][a-z0-9+.-]*:)/i.test(url)) return undefined;
-  return url.split(/[?#]/, 1)[0] || undefined;
 }
 
 export function linkPath(document: string, target: string) {
@@ -179,9 +191,115 @@ function plain(node: {
   );
 }
 
-export function extract(path: string, text: string, inline: boolean): Claim[] {
-  const tree = parser.parse(text);
+function navigation(path: string, text: string, positions: Locations): Claim[] {
+  const errors: ParseError[] = [];
+  const tree = parseTree(text, errors);
+  const claims: Claim[] = [];
+  const file = posix.basename(path);
+  const emit = (node: JsonNode) => {
+    const target: unknown = node.value;
+    if (typeof target !== "string" || /^(?:[a-z]+:|\/\/|#)/i.test(target))
+      return;
+    const span = positions.span(node.offset, node.offset + node.length);
+    if (!target || /^(?:\.\.\.|---|\*|!|\[|<|@)|[?#{}]/.test(target)) {
+      claims.push({
+        kind: "unsupported",
+        ruleId: "file.link-missing",
+        identity: "nav",
+        reason: "Navigation directive or dynamic route.",
+        span,
+        anchor: "",
+      });
+      return;
+    }
+    claims.push({ kind: "file-link", mode: "nav", target, span, anchor: "" });
+  };
+  if (!tree || errors.length || tree.type !== "object")
+    return [
+      {
+        kind: "unsupported",
+        ruleId: "file.link-missing",
+        identity: "nav",
+        reason: "Invalid navigation manifest.",
+        span: positions.span(0, 0),
+        anchor: "",
+      },
+    ];
+  if (file === "_meta.json") {
+    for (const prop of tree.children ?? []) {
+      const [key, value] = prop.children!;
+      if (
+        value?.type === "string" ||
+        (value?.type === "object" &&
+          !value.children?.some(
+            (p) =>
+              p.children?.[0]?.value === "href" ||
+              (p.children?.[0]?.value === "type" &&
+                p.children?.[1]?.value !== "page"),
+          ))
+      )
+        emit(key!);
+    }
+  } else {
+    const visit = (node: JsonNode, pages = false) => {
+      if (node.type === "string" && pages) emit(node);
+      if (node.type === "array")
+        for (const item of node.children ?? []) visit(item, pages);
+      if (node.type === "object")
+        for (const prop of node.children ?? []) {
+          const [key, value] = prop.children!;
+          if (
+            key?.value === "pages" ||
+            (file !== "meta.json" &&
+              [
+                "navigation",
+                "tabs",
+                "groups",
+                "anchors",
+                "languages",
+                "versions",
+                "dropdowns",
+                "products",
+              ].includes(key?.value))
+          )
+            visit(value!, key?.value === "pages");
+        }
+    };
+    visit(tree);
+  }
+  return claims;
+}
+
+export function extract(
+  path: string,
+  text: string,
+  inline: boolean,
+  headingsIndex = new Map<string, Set<string>>(),
+): Claim[] {
   const positions = new Locations(path, text);
+  if (path.endsWith(".json")) return navigation(path, text, positions);
+  let tree;
+  try {
+    tree = (/\.mdx$/i.test(path) ? mdxParser : parser).parse(text);
+  } catch (error) {
+    if (!/\.mdx$/i.test(path)) throw error;
+    return [
+      {
+        kind: "unsupported",
+        ruleId: "file.link-missing",
+        reason: "MDX syntax could not be parsed safely. All blocks skipped.",
+        identity: "mdx",
+        span: positions.span(0, 0),
+        anchor: "",
+      },
+    ];
+  }
+  const slugger = new GithubSlugger();
+  const ids = new Set<string>();
+  headingsIndex.set(path, ids);
+  if (/\b(?:id|name)\s*=\s*\{/.test(text)) ids.add("\0");
+  for (const match of text.matchAll(/<[^>]*?\s(?:id|name)=["']([^"']+)["']/g))
+    ids.add(match[1]!);
   const definitions = new Map<string, Definition>();
   const walk = (nodes: RootContent[], visit: (node: RootContent) => void) => {
     const pending = [...nodes].reverse();
@@ -203,18 +321,24 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
   const headings: string[] = [];
   walk(tree.children, (node) => {
     if (node.type === "heading") {
+      if (
+        node.children.some(
+          (child) =>
+            child.type === "mdxTextExpression" ||
+            child.type === "mdxJsxTextElement",
+        )
+      )
+        ids.add("\0");
+      ids.add(slugger.slug(plain(node)));
       headings.length = node.depth;
       headings[node.depth - 1] = plain(node).trim().slice(0, 200);
       return;
     }
-    if (
-      headings.some((heading) =>
-        /^(?:migration|histor(?:y|ical)|legacy|archiv(?:e|ed)|older versions)\b/i.test(
-          heading,
-        ),
-      )
-    )
-      return;
+    const historical = headings.some((heading) =>
+      /^(?:migration|histor(?:y|ical)|legacy|archiv(?:e|ed)|older versions)\b/i.test(
+        heading,
+      ),
+    );
     const from = node.position?.start;
     const to = node.position?.end;
     if (from?.offset === undefined || to?.offset === undefined) return;
@@ -222,11 +346,46 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
     const anchor = headings.filter(Boolean).join("\u0000");
     const add = (data: ClaimData, span = block) =>
       claims.push({ ...data, span, anchor });
+    if (historical) {
+      if (
+        node.type === "code" ||
+        node.type === "mdxjsEsm" ||
+        (node.type === "inlineCode" && command(node.value))
+      )
+        add({
+          kind: "unsupported",
+          ruleId: "script.missing",
+          identity: "history",
+          reason: "Historical example skipped.",
+        });
+      return;
+    }
     if (node.type === "link" || node.type === "linkReference") {
       const url =
         node.type === "link" ? node.url : definitions.get(node.identifier)?.url;
-      const target = url && destination(url);
-      if (target) add({ kind: "file-link", target });
+      if (url && !/^(?:\/\/|[a-z][a-z0-9+.-]*:)/i.test(url)) {
+        const [raw, ...parts] = url.split("#");
+        const target = raw!.split("?")[0]!;
+        const fragment = parts.join("#");
+        if (target || fragment)
+          add({ kind: "file-link", target, ...(fragment ? { fragment } : {}) });
+      }
+    }
+    if (node.type === "mdxjsEsm") {
+      const offset = from.offset;
+      imports(
+        node.value,
+        ts.ScriptKind.JS,
+        (start, end) => positions.span(offset + start, offset + end),
+        add,
+      );
+    }
+    if (
+      node.type === "inlineCode" &&
+      /^(?:\.\/)?(?:[\w.-]+\/)+[\w.-]+\.[\w-]+$/.test(node.value)
+    ) {
+      const target = node.value.replace(/^\.\//, "");
+      if (safePath(target)) add({ kind: "file-link", mode: "path", target });
     }
     if (node.type === "inlineCode" && inline) {
       const data = command(node.value);
@@ -288,6 +447,7 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
         const offset = start;
         start += line.length + 1;
         if (!line.trim() || line.trimStart().startsWith("#")) continue;
+        if (/["'`#].*&&/.test(line)) return skip("Ambiguous shell chain.");
         const prompt = /^\s*\$\s+/.exec(line)?.[0] ?? "";
         if (node.lang.toLowerCase() === "console" && !prompt) {
           skip(
@@ -299,6 +459,7 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
         let cursor = offset + prompt.length;
         for (const part of line.slice(prompt.length).split("&&")) {
           const input = part.trim();
+          if (!input) return skip("Incomplete shell chain.");
           const span = snippetSpan(
             cursor + part.length - part.trimStart().length,
             cursor + part.trimEnd().length,
@@ -346,93 +507,102 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
     const kind = scriptKind[node.lang.toLowerCase()];
     if (typeof kind !== "number")
       return skip("Unsupported code block language.");
-    const before = claims.length;
-    const virtual = ts.createSourceFile(
-      "snippet",
-      node.value,
-      ts.ScriptTarget.Latest,
-      true,
-      kind,
-    );
-    const syntax = ts.transpileModule(node.value, {
-      compilerOptions: {
-        module: ts.ModuleKind.ESNext,
-        jsx: ts.JsxEmit.Preserve,
-        target: ts.ScriptTarget.ESNext,
-      },
-      fileName:
-        kind === ts.ScriptKind.TSX
-          ? "snippet.tsx"
-          : kind === ts.ScriptKind.JSX
-            ? "snippet.jsx"
-            : "snippet.ts",
-      reportDiagnostics: true,
-    }).diagnostics;
-    for (const statement of virtual.statements) {
+    imports(node.value, kind, snippetSpan, add);
+  });
+  return claims;
+}
+
+function imports(
+  value: string,
+  kind: ts.ScriptKind,
+  snippetSpan: (start: number, end: number) => Span,
+  emit: (data: ClaimData, span?: Span) => void,
+) {
+  let found = false;
+  const add = (data: ClaimData, span?: Span) => {
+    found = true;
+    emit(data, span);
+  };
+  const virtual = ts.createSourceFile(
+    "snippet",
+    value,
+    ts.ScriptTarget.Latest,
+    true,
+    kind,
+  );
+  const syntax = ts.transpileModule(value, {
+    compilerOptions: {
+      module: ts.ModuleKind.ESNext,
+      jsx: ts.JsxEmit.Preserve,
+      target: ts.ScriptTarget.ESNext,
+    },
+    fileName:
+      kind === ts.ScriptKind.TSX
+        ? "snippet.tsx"
+        : kind === ts.ScriptKind.JSX
+          ? "snippet.jsx"
+          : "snippet.ts",
+    reportDiagnostics: true,
+  }).diagnostics;
+  for (const statement of virtual.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !ts.isStringLiteral(statement.moduleSpecifier)
+    )
+      continue;
+    const clause = statement.importClause;
+    if (!clause) continue;
+    const specifier = statement.moduleSpecifier.text;
+    const named = clause.namedBindings;
+    const importClaim = (
+      token: ts.Node,
+      exportedName: string,
+      typeOnly: boolean,
+    ) => {
+      const span = snippetSpan(token.getStart(virtual), token.getEnd());
       if (
-        !ts.isImportDeclaration(statement) ||
-        !ts.isStringLiteral(statement.moduleSpecifier)
-      )
-        continue;
-      const clause = statement.importClause;
-      if (!clause) continue;
-      const specifier = statement.moduleSpecifier.text;
-      const named = clause.namedBindings;
-      const importClaim = (
-        token: ts.Node,
-        exportedName: string,
-        typeOnly: boolean,
-      ) => {
-        const span = snippetSpan(token.getStart(virtual), token.getEnd());
-        if (
-          syntax?.some(
-            (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
-          )
-        ) {
-          add(
-            {
-              kind: "unsupported",
-              ruleId: "api.export-removed",
-              reason: "Import example contains invalid syntax.",
-              identity: "invalid-import",
-            },
-            span,
-          );
-        } else {
-          const namespace = typeOnly
-            ? "type"
-            : kind === ts.ScriptKind.JS || kind === ts.ScriptKind.JSX
-              ? "value"
-              : "unknown";
-          add({ kind: "import", specifier, exportedName, namespace }, span);
-        }
-      };
-      if (clause.name) importClaim(clause.name, "default", clause.isTypeOnly);
-      if (named && ts.isNamedImports(named)) {
-        for (const element of named.elements) {
-          const token = element.propertyName ?? element.name;
-          importClaim(
-            token,
-            token.text,
-            clause.isTypeOnly || element.isTypeOnly,
-          );
-        }
-      } else if (named) {
-        add({
-          kind: "unsupported",
-          ruleId: "api.export-removed",
-          reason: "Namespace imports do not name an individual export.",
-          identity: "namespace-import",
-        });
+        syntax?.some(
+          (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error,
+        )
+      ) {
+        add(
+          {
+            kind: "unsupported",
+            ruleId: "api.export-removed",
+            reason: "Import example contains invalid syntax.",
+            identity: "invalid-import",
+          },
+          span,
+        );
+      } else {
+        const namespace = typeOnly
+          ? "type"
+          : kind === ts.ScriptKind.JS || kind === ts.ScriptKind.JSX
+            ? "value"
+            : "unknown";
+        add({ kind: "import", specifier, exportedName, namespace }, span);
       }
-    }
-    if (before === claims.length)
+    };
+    if (clause.name) importClaim(clause.name, "default", clause.isTypeOnly);
+    if (named && ts.isNamedImports(named)) {
+      for (const element of named.elements) {
+        const token = element.propertyName ?? element.name;
+        importClaim(token, token.text, clause.isTypeOnly || element.isTypeOnly);
+      }
+    } else if (named) {
       add({
         kind: "unsupported",
         ruleId: "api.export-removed",
-        identity: "no-import",
-        reason: "No supported static imports in code block.",
+        reason: "Namespace imports do not name an individual export.",
+        identity: "namespace-import",
       });
-  });
-  return claims;
+    }
+  }
+  if (!found)
+    add({
+      kind: "unsupported",
+      ruleId: "api.export-removed",
+      identity: "no-import",
+      reason: "No supported static imports in code block.",
+    });
 }

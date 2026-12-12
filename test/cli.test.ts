@@ -286,16 +286,16 @@ describe("file, script and lifecycle rules", () => {
       "packages/app/README.md",
       "[reference][a]\n\n[a]: ./café.md#topic\n\n`npm run preview`\n",
     );
-    write(root, "packages/app/café.md", "# Example\n");
+    write(root, "packages/app/café.md", "# Topic\n");
     write(
       root,
       "README.md",
-      "[anchor](#here) [external](https://example.invalid)\n\n`npm run preview`\n",
+      "# Here\n\n[anchor](#here) [external](https://example.invalid)\n\n`npm run preview`\n",
     );
     const base = commit(root, "Document application");
     expect(json(root, "scan")).toMatchObject({
       exitCode: 0,
-      coverage: { claims: 3, unchecked: 1 },
+      coverage: { claims: 4, unchecked: 1 },
     });
     rmSync(join(root, "packages/app/café.md"));
     write(root, "packages/app/package.json", '{"name":"app","scripts":{}}');
@@ -331,7 +331,7 @@ describe("file, script and lifecycle rules", () => {
         "--rule",
         "script.missing",
       ).coverage.claims,
-    ).toBe(2);
+    ).toBe(3);
   });
 
   test("verifies explicit clean routes without guessing other links or trusting head-only policy", () => {
@@ -348,7 +348,7 @@ describe("file, script and lifecycle rules", () => {
       JSON.stringify({ schemaVersion: 1, siteRoutes: policy }),
     );
     write(root, page, "[plugins](./plugins/?view=examples#intro)\n");
-    write(root, source, "# Plugins\n");
+    write(root, source, "# Intro\n");
     write(root, "docs/use/other.md", "# Not an implicit route\n");
     const base = commit(root, "Map the site route");
     expect(json(root, "scan")).toMatchObject({
@@ -770,4 +770,117 @@ test("checks literal scripts and cloned root without executing commands", () => 
   const result = cli(root, "check", "--verbose");
   expect(result.status).toBe(0);
   expect(result.stdout).toContain("changes directory");
+});
+
+test("tracks MDX anchors, manifests, static imports, commands and removed repo paths", () => {
+  const root = fresh();
+  sdk(root);
+  write(
+    root,
+    ".stale.jsonc",
+    JSON.stringify({
+      schemaVersion: 1,
+      siteRoutes: [
+        { docs: "docs/**", route: "docs/guide", source: "docs/guide.mdx" },
+      ],
+    }),
+  );
+  write(
+    root,
+    "docs/index.mdx",
+    `---
+title: "[ignored](missing.md)"
+---
+import { createClient } from '@demo/sdk'
+
+<Card href="missing.md">
+[direct](./guide.mdx#café--setup-1)
+[mapped](./guide/#café--setup)
+</Card>
+
+See \`src/foo.ts\`. Ordinary prose https://example.invalid
+`,
+  );
+  write(root, "docs/guide.mdx", "# Café & Setup!\n\n# Café & Setup!");
+  write(root, "src/foo.ts", "export {}");
+  write(root, "docs/gone.md", "# Exists");
+  write(
+    root,
+    "docs/docs.json",
+    '{"navigation":{"tabs":[{"groups":[{"pages":["gone","guide"]}]}]}}',
+  );
+  write(root, "docs/mint.json", '{"navigation":[{"pages":["gone"]}]}');
+  write(
+    root,
+    "docs/_meta.json",
+    '{"gone":"Old","external":{"href":"https://example.org"}}',
+  );
+  write(root, "docs/meta.json", '{"pages":["gone","..."]}');
+  write(root, "packages/sdk/usage.mdx", "```sh\npnpm build\n```");
+  write(
+    root,
+    packagePath + "/package.json",
+    '{"name":"@demo/sdk","exports":"./src/index.ts","scripts":{"build":"exit 9"}}',
+  );
+  commit(root, "site");
+  expect(json(root, "scan").exitCode).toBe(0);
+  write(root, "docs/guide.mdx", "# Renamed");
+  rmSync(join(root, "docs/gone.md"));
+  rmSync(join(root, "src/foo.ts"));
+  write(root, entry, "export const replacement=1;");
+  write(
+    root,
+    packagePath + "/package.json",
+    '{"name":"@demo/sdk","exports":"./src/index.ts"}',
+  );
+  const result = json(root, "check");
+  expect(result.exitCode).toBe(1);
+  const regressions = result.findings.filter(
+    (f) => f.lifecycle === "regression",
+  );
+  expect(regressions.map((f) => f.claim.span.path).sort()).toEqual([
+    "README.md",
+    "docs/_meta.json",
+    "docs/docs.json",
+    "docs/index.mdx",
+    "docs/index.mdx",
+    "docs/index.mdx",
+    "docs/index.mdx",
+    "docs/meta.json",
+    "docs/mint.json",
+    "packages/sdk/usage.mdx",
+  ]);
+  expect(
+    regressions.filter((f) => f.message.startsWith("Heading")),
+  ).toHaveLength(2);
+});
+test("discovers nested docs, respects ignore policy and leaves old drift alone", () => {
+  const root = fresh();
+  init(root);
+  write(root, ".gitignore", "ignored/\n");
+  write(
+    root,
+    ".stale.jsonc",
+    '{"schemaVersion":1,"docs":{"ignore":["skip/**"]}}',
+  );
+  for (const path of [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "content/a.mdx",
+    "apps/web/docs/a.md",
+    "ignored/a.md",
+    "skip/a.mdx",
+  ])
+    write(root, path, "[old](absent.md)");
+  commit(root, "existing");
+  write(
+    root,
+    "docs/new.mdx",
+    '<Card href="bad.md" file="src/missing.ts" />\n\nWords and `example/path.ts` [web](https://example.org/not.md)',
+  );
+  expect(json(root, "check")).toMatchObject({
+    exitCode: 0,
+    coverage: { documents: 5 },
+    summary: { existing: 4 },
+  });
 });

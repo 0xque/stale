@@ -45,6 +45,7 @@ const schemas = z
     docs: z
       .strictObject({
         include: z.array(pattern).min(1).max(100).optional(),
+        ignore: z.array(pattern).max(100).optional(),
         exclude: z.array(pattern).max(100).optional(),
         inline: z.boolean().optional(),
       })
@@ -190,20 +191,20 @@ export function parsePolicy(raw: string | undefined, origin: string) {
           nobrace: true,
         })
       : () => false;
-  const include = match(config.docs?.include ?? ["**/*.md"]);
-  const exclude = match(
-    config.docs?.exclude ?? [
-      "**/CHANGELOG.md",
-      "**/LICENSE.md",
-      "**/versions/**",
-      "**/archive/**",
-      "**/archived/**",
-    ],
-  );
+  const include = config.docs?.include
+    ? match(config.docs.include)
+    : () => true;
+  const exclude = match([
+    ...(config.docs?.exclude ?? []),
+    ...(config.docs?.ignore ?? []),
+  ]);
   return {
     origin,
     docs: (path: string) =>
-      /\.md$/i.test(path) && include(path) && !exclude(path),
+      (/\.mdx?$/i.test(path) ||
+        /^(?:docs|mint|_?meta)\.json$/.test(posix.basename(path))) &&
+      include(path) &&
+      !exclude(path),
     inline: config.docs?.inline ?? true,
     rules: config.rules ?? {},
     entrypoints: config.entrypoints ?? [],

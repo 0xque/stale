@@ -131,7 +131,7 @@ export function run(
     head.setLimits(policy.limits);
     base?.setLimits(policy.limits);
     const before = base && analyze(base, policy, options.rules);
-    const after = analyze(head, policy, options.rules);
+    const after = analyze(head, policy, options.rules, base);
     if (policySnapshot !== head && policySnapshot !== base)
       policySnapshot.verify();
     report.snapshots.head = after.meta;

@@ -266,6 +266,7 @@ export function analyze(
   snapshot: Snapshot,
   policy: Policy,
   selected: RuleId[],
+  base?: Snapshot,
 ) {
   const eligible = snapshot.files.filter(
     (path) => !generatedPath(path) && policy.docs(path),
@@ -279,6 +280,7 @@ export function analyze(
   coverage.skippedDocuments = eligible.length - documents.length;
   const results: Result[] = [];
   snapshot.preload(documents);
+  const headings = new Map<string, Set<string>>();
   const claims = documents.flatMap((path) => {
     const text = snapshot.read(path);
     if (
@@ -289,7 +291,7 @@ export function analyze(
         "Required Markdown content is unavailable, undecodable, or exceeds the file limit.",
       );
     }
-    return extract(path, text, policy.inline);
+    return extract(path, text, policy.inline, headings);
   });
   if (claims.length > 100_000)
     throw new Error("Documentation claim limit exceeded.");
@@ -340,90 +342,136 @@ export function analyze(
     if (claim.kind === "unsupported")
       return [identity(claim, "", claim.identity), unchecked(claim.reason)];
     if (claim.kind === "file-link") {
-      const target = linkPath(claim.span.path, claim.target);
-      const key = identity(claim, "", target ?? claim.target);
-      if (target === undefined)
-        return [
-          key,
-          unchecked(
-            "Link path escapes the repository or has ambiguous encoding.",
-          ),
-        ];
-      const routeSources = new Set(
-        policy.siteRoutes
-          .filter(
-            (route) => route.route === target && route.matches(claim.span.path),
-          )
-          .map((route) => route.source),
+      const { target: raw, fragment, mode } = claim;
+      const document = claim.span.path;
+      const absolute = raw.startsWith("/");
+      const target =
+        mode === "path"
+          ? raw
+          : !raw
+            ? document
+            : linkPath(
+                absolute ? "index.md" : document,
+                absolute ? raw.slice(1) : raw,
+              );
+      const key = identity(
+        claim,
+        JSON.stringify([mode, fragment]),
+        target ?? raw,
       );
-      if (routeSources.size > 1)
-        return [key, unchecked("Site route mappings disagree.", target)];
-      const [source] = routeSources;
-      if (source) {
-        const fact = snapshot.lookup(source);
-        if (fact === "unknown")
-          return [
-            key,
-            unchecked(
-              "Mapped site route source is outside the authoritative file index.",
-              source,
-            ),
-          ];
-        if (fact === "present" && !snapshot.isRegular(source))
-          return [
-            key,
-            unchecked(
-              "Mapped site route source does not name a regular file.",
-              source,
-            ),
-          ];
-        return [
-          key,
-          fact === "present"
-            ? {
-                state: "valid",
-                message: "Mapped site route source exists.",
-                evidence: [
-                  evidence("mapped source present for " + target, source),
-                ],
-              }
-            : {
-                state: "invalid",
-                message:
-                  "Site route " +
-                  target +
-                  " maps to missing source " +
-                  source +
-                  ".",
-                evidence: [
-                  evidence("mapped source absent for " + target, source),
-                ],
-              },
-        ];
-      }
-      const fact = snapshot.lookup(target);
-      if (fact === "unknown")
-        return [
-          key,
-          unchecked(
-            "Link target is outside the authoritative file index.",
-            target,
-          ),
-        ];
-      return [
+      const unknown = (message: string): [string, Evaluation] => [
         key,
-        fact === "present"
-          ? {
-              state: "valid",
-              message: "Link target exists.",
-              evidence: [evidence("local target present", target)],
-            }
-          : {
-              state: "invalid",
-              message: "Local link target " + target + " is missing.",
-              evidence: [evidence("local target absent", target)],
-            },
+        unchecked(message, target),
       ];
+      if (!target)
+        return unknown(
+          "Link path escapes the repository or has ambiguous encoding.",
+        );
+      const routes = mode
+        ? new Set<string>()
+        : new Set(
+            policy.siteRoutes
+              .filter(
+                (route) => route.route === target && route.matches(document),
+              )
+              .map((route) => route.source),
+          );
+      if (routes.size > 1) return unknown("Site route mappings disagree.");
+      const [source] = routes;
+      const verdict = (
+        valid: boolean,
+        message: string,
+        path: string,
+      ): [string, Evaluation] => [
+        key,
+        {
+          state: valid ? "valid" : "invalid",
+          message,
+          evidence: [
+            evidence(
+              message.startsWith("Heading") || mode
+                ? message
+                : source
+                  ? "mapped source " +
+                    (valid ? "present" : "absent") +
+                    " for " +
+                    target
+                  : "local target " + (valid ? "present" : "absent"),
+              path,
+            ),
+          ],
+        },
+      ];
+      if (mode === "path") {
+        if (snapshot.isRegular(target))
+          return verdict(true, "Repository file present.", target);
+        if (snapshot.lookup(target) !== "absent" || !base?.isRegular(target))
+          return unknown("No Git-proven removal of this repository path.");
+        return verdict(
+          false,
+          "Repository file " + target + " was removed.",
+          target,
+        );
+      }
+      if (mode === "nav") {
+        const local = linkPath(document, raw.replace(/^\//, ""));
+        if (!local) return unknown("Unsupported navigation path.");
+        const candidates = /\.mdx?$/i.test(local)
+          ? [local]
+          : [".md", ".mdx", "/index.md", "/index.mdx"].map(
+              (ext) => local + ext,
+            );
+        const page = candidates.find((path) => snapshot.isRegular(path));
+        if (page) return verdict(true, "Navigation page present.", page);
+        if (
+          candidates.some((path) => snapshot.lookup(path) !== "absent") ||
+          (posix.basename(document).endsWith("meta.json") &&
+            snapshot.lookup(local) === "present")
+        )
+          return unknown("Navigation folder or unavailable source.");
+        return verdict(false, "Navigation page " + raw + " is missing.", local);
+      }
+      if (absolute && !source)
+        return unknown("Root-relative URL has no site mapping.");
+      const path = source ?? target;
+      const fact = snapshot.lookup(path);
+      if (
+        fact === "unknown" ||
+        (source && fact === "present" && !snapshot.isRegular(path))
+      )
+        return unknown("Link target is outside the authoritative file index.");
+      if (fact === "absent")
+        return verdict(
+          false,
+          source
+            ? "Site route " + target + " maps to missing source " + source + "."
+            : "Local link target " + target + " is missing.",
+          path,
+        );
+      if (fragment) {
+        const ids = headings.get(path);
+        if (!ids) return unknown("Heading inventory unavailable.");
+        let id;
+        try {
+          id = decodeURIComponent(fragment);
+        } catch {
+          return unknown("Malformed fragment encoding.");
+        }
+        if (!ids.has(id) && ids.has("\0"))
+          return unknown("Dynamic heading or HTML identifier.");
+        return verdict(
+          ids.has(id),
+          ids.has(id)
+            ? "Heading exists."
+            : "Heading #" + id + " is missing in " + path + ".",
+          path,
+        );
+      }
+      return verdict(
+        true,
+        source ? "Mapped site route source exists." : "Link target exists.",
+        path,
+      );
     }
     if (claim.kind === "script") {
       const scopes = new Set(

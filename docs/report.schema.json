@@ -286,6 +286,8 @@
             "span": {
               "$ref": "#/$defs/span"
             },
+            "fragment": { "type": "string" },
+            "mode": { "enum": ["path", "nav"] },
             "target": {
               "type": "string"
             }
@@ -350,7 +352,11 @@
               "$ref": "#/$defs/span"
             },
             "ruleId": {
-              "enum": ["script.missing", "api.export-removed"]
+              "enum": [
+                "file.link-missing",
+                "script.missing",
+                "api.export-removed"
+              ]
             },
             "reason": {
               "type": "string"
