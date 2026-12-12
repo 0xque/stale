@@ -274,7 +274,7 @@ describe("file, script and lifecycle rules", () => {
     write(
       root,
       "package.json",
-      '{"workspaces":["packages/*"],"scripts":{"preview":"exit 90"}}',
+      '{"workspaces":["packages/*"],"scripts":{"root-preview":"exit 90"}}',
     );
     write(
       root,
@@ -349,7 +349,7 @@ describe("file, script and lifecycle rules", () => {
     );
     write(root, page, "[plugins](./plugins/?view=examples#intro)\n");
     write(root, source, "# Intro\n");
-    write(root, "docs/use/other.md", "# Not an implicit route\n");
+    write(root, "docs/use/elsewhere.md", "# Not an implicit route\n");
     const base = commit(root, "Map the site route");
     expect(json(root, "scan")).toMatchObject({
       exitCode: 0,
@@ -368,7 +368,7 @@ describe("file, script and lifecycle rules", () => {
         schemaVersion: 1,
         siteRoutes: [
           ...policy,
-          { docs, route: "docs/use/other", source: "docs/use/other.md" },
+          { docs, route: "docs/use/other", source: "docs/use/elsewhere.md" },
         ],
       }),
     );
@@ -1015,4 +1015,101 @@ test("only removed flags of declared local binaries block a check", () => {
     expect(skipped.stdout).toContain(
       "Unsupported or dynamic CLI parser for " + bin,
     );
+});
+
+test("clean URLs resolve Markdown, MDX and indexes and still detect missing pages", () => {
+  const root = fresh();
+  init(root);
+  for (const path of ["one.md", "two.mdx", "three/index.md", "four/index.mdx"])
+    write(root, "docs/" + path, "# Guide");
+  write(
+    root,
+    "README.md",
+    ["one", "two", "three", "four"]
+      .map((name) => "[" + name + "](./docs/" + name + "#guide)")
+      .join("\n"),
+  );
+  commit(root, "valid");
+  expect(json(root, "scan").exitCode).toBe(0);
+  rmSync(join(root, "docs/two.mdx"));
+  write(root, "docs/four/index.mdx", "# Changed");
+  expect(
+    json(root, "check")
+      .findings.filter((f) => f.lifecycle === "regression")
+      .map((f) => f.ruleId)
+      .sort(),
+  ).toEqual(["file.link-missing", "heading.missing"]);
+});
+test("custom IDs, named anchors and generated slugs coexist without indexing code samples", () => {
+  const root = fresh();
+  init(root);
+  for (const ext of ["md", "mdx"])
+    write(
+      root,
+      "guide." + ext,
+      '### Title {#custom-id}\n\n<a id = "legacy"></a>\n\n<a name="older"></a>\n\n[one](#custom-id) [two](#legacy) [three](#older) [four](#title)\n\n```html\n<a id="gone"></a>\n```',
+    );
+  commit(root, "valid");
+  expect(json(root, "scan").coverage.rules["heading.missing"]).toMatchObject({
+    valid: 8,
+    unchecked: 0,
+  });
+  write(root, "README.md", "[missing](guide.mdx#gone)");
+  expect(json(root, "check")).toMatchObject({
+    exitCode: 1,
+    findings: expect.arrayContaining([
+      expect.objectContaining({
+        ruleId: "heading.missing",
+        classification: "confirmed",
+      }),
+    ]),
+  });
+});
+test("nested scripts consider root and workspace scripts unless cd selects the package", () => {
+  const root = fresh();
+  init(root);
+  write(
+    root,
+    "package.json",
+    '{"workspaces":["packages/*"],"scripts":{"build":"x"}}',
+  );
+  write(root, "packages/foo/package.json", "{}");
+  write(root, "packages/bar/package.json", '{"scripts":{"lint":"x"}}');
+  write(root, "packages/foo/README.md", "```sh\npnpm build\nyarn lint\n```");
+  commit(root, "valid");
+  expect(json(root, "scan").exitCode).toBe(0);
+  write(root, "README.md", "```sh\ncd packages/foo && pnpm build\n```");
+  const report = json(root, "check");
+  expect(report.exitCode).toBe(1);
+  expect(
+    report.findings.filter((f) => f.classification === "confirmed"),
+  ).toMatchObject([
+    {
+      ruleId: "script.missing",
+      after: [{ path: "packages/foo/package.json" }],
+    },
+  ]);
+});
+test("Git snapshots above 20,000 files retain missing-link detection", () => {
+  const root = fresh();
+  init(root);
+  write(root, "README.md", "[last](src/20001.ts)");
+  git(root, "add", "README.md");
+  const oid = git(root, "hash-object", "-w", "README.md");
+  expect(
+    spawnSync("git", ["update-index", "--index-info"], {
+      cwd: root,
+      input: Array.from(
+        { length: 20002 },
+        (_, i) => "100644 " + oid + "\tsrc/" + i + ".ts\n",
+      ).join(""),
+    }).status,
+  ).toBe(0);
+  git(root, "commit", "-qm", "large");
+  expect(json(root, "scan", "--ref", "HEAD").exitCode).toBe(0);
+  git(root, "update-index", "--force-remove", "src/20001.ts");
+  expect(json(root, "check", "--staged")).toMatchObject({
+    exitCode: 1,
+    findings: [{ ruleId: "file.link-missing" }],
+  });
 });

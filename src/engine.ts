@@ -149,6 +149,16 @@ function manifestIndex(snapshot: Snapshot, policy: Policy) {
     packages.set(data.name, [...(packages.get(data.name) ?? []), directory]);
   }
   return {
+    fallbackScripts: new Set(
+      [".", ...workspaces].flatMap((dir) => {
+        const scripts = manifest(dir)?.scripts;
+        return object(scripts)
+          ? Object.keys(scripts).filter(
+              (key) => typeof scripts[key] === "string",
+            )
+          : [];
+      }),
+    ),
     manifest,
     packages,
     incomplete,
@@ -303,7 +313,9 @@ export function analyze(
         "Required Markdown content is unavailable, undecodable, or exceeds the file limit.",
       );
     }
-    return extract(path, text, policy.inline, headings, names);
+    return extract(path, text, policy.inline, headings, names, (dir) =>
+      snapshot.isRegular(fileIn(dir, "package.json")),
+    );
   });
   if (claims.length > 100_000)
     throw new Error("Documentation claim limit exceeded.");
@@ -482,7 +494,24 @@ export function analyze(
       }
       if (absolute && !source)
         return unknown("Root-relative URL has no site mapping.");
-      const path = source ?? target;
+      let path = source ?? target;
+      if (
+        !mode &&
+        !source &&
+        !posix.extname(target) &&
+        !snapshot.isRegular(target) &&
+        snapshot.lookup(target) !== "unknown"
+      ) {
+        const pages = [".md", ".mdx", "/index.md", "/index.mdx"].map(
+          (ext) => target + ext,
+        );
+        const matches = pages.filter((page) => snapshot.isRegular(page));
+        if (matches.length > 1 && fragment)
+          return unknown("Multiple clean URL sources.");
+        if (matches.length) path = matches[0]!;
+        else if (pages.some((page) => snapshot.lookup(page) === "unknown"))
+          return unknown("Clean URL source unavailable.");
+      }
       const fact = snapshot.lookup(path);
       if (
         fact === "unknown" ||
@@ -572,6 +601,20 @@ export function analyze(
           ),
         ];
       }
+      if (
+        directory !== "." &&
+        !claim.explicitCwd &&
+        !scopes.size &&
+        !(object(data.scripts) && Object.hasOwn(data.scripts, claim.script)) &&
+        manifests!.fallbackScripts.has(claim.script)
+      )
+        return [
+          key,
+          unchecked(
+            "Script declared at root or in a workspace. Working directory is ambiguous.",
+            manifestPath,
+          ),
+        ];
       if (
         claim.script === "start" &&
         snapshot.lookup(fileIn(directory, "server.js")) !== "absent" &&

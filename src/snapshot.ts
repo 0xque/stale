@@ -25,7 +25,7 @@ import { createHash } from "node:crypto";
 export const defaults = {
   maxFileBytes: 2 * 1024 * 1024,
   maxTotalBytes: 200 * 1024 * 1024,
-  maxFiles: 20_000,
+  maxFiles: 500_000,
   timeoutSeconds: 120,
 };
 export type Limits = typeof defaults;
@@ -130,7 +130,7 @@ export class Git {
     });
   }
 
-  private run(args: string[], input?: Buffer, maxBuffer = 16 * 1024 * 1024) {
+  private run(args: string[], input?: Buffer, maxBuffer = 128 * 1024 * 1024) {
     const result = spawnSync(
       this.executable,
       [

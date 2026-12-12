@@ -2,11 +2,11 @@
 
 ## `file.link-missing`
 
-Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. Queries are ignored.
+Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. Queries are ignored. Extensionless relative links also try Markdown and MDX pages and directory indexes.
 
 ## `heading.missing`
 
-Fragment-only and cross-page links use GitHub heading slugs, including duplicate suffixes. For clean routes, [configure a source mapping](configuration.md#site-routes). Root-relative links require a mapping. Unavailable heading inventories and dynamic identifiers can leave a fragment unchecked. Rendered JSX, generator plugins and custom slug algorithms are outside scope.
+Fragment-only and cross-page links use GitHub heading slugs, including duplicate suffixes. Static HTML anchors with quoted id or name attributes and trailing heading IDs such as `{#custom-id}` also count. For other clean routes, [configure a source mapping](configuration.md#site-routes). Root-relative links require a mapping. Unavailable heading inventories and dynamic identifiers can leave a fragment unchecked. Rendered JSX, generator plugins and custom slug algorithms are outside scope.
 
 ## `nav.page-missing`
 
@@ -18,7 +18,7 @@ Inline code such as `src/foo.ts` names a repository-relative file. Only a regula
 
 ## `script.missing`
 
-Stale checks literal run commands from npm, pnpm, Yarn and Bun, npm test and start, and common script shorthands such as pnpm build and yarn lint. Use explicit run syntax for custom names. Console fences require a dollar prompt. A literal npm prefix selects a directory. A matching cd immediately after git clone selects the repository root, including in a simple chain joined by &&. Otherwise Stale uses configured workspace scope or the nearest unambiguous package manifest. It leaves binary resolution, Bun built-ins, optional scripts, dynamic syntax, other directory changes and implicit npm start with server.js unchecked. Use verbose output to inspect skipped examples.
+Stale checks literal run commands from npm, pnpm, Yarn and Bun, npm test and start, and common script shorthands such as pnpm build and yarn lint. Use explicit run syntax for custom names. Console fences require a dollar prompt. A literal npm prefix selects a directory. A matching cd immediately after git clone selects the repository root, including in a simple chain joined by &&. A literal cd into a repository package selects its manifest. Otherwise Stale uses configured workspace scope or the nearest unambiguous package manifest. If an inferred nested package lacks a script declared at the root or in a known workspace, the command stays unchecked. Explicit directories and configured scopes remain authoritative. It leaves binary resolution, Bun built-ins, optional scripts, dynamic syntax, other directory changes and implicit npm start with server.js unchecked. Use verbose output to inspect skipped examples.
 
 ## `api.export-removed`
 

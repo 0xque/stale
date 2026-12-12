@@ -282,12 +282,36 @@ export function extract(
   inline: boolean,
   headingsIndex = new Map<string, Set<string>>(),
   bins: ReadonlySet<string> = new Set(),
+  packageDirectory: (path: string) => boolean = () => false,
 ): Claim[] {
   const positions = new Locations(path, text);
   if (path.endsWith(".json")) return navigation(path, text, positions);
   let tree;
   try {
-    tree = (/\.mdx$/i.test(path) ? mdxParser : parser).parse(text);
+    // MDX treats custom IDs as JS expressions. Mask only heading suffixes,
+    // retaining original offsets for source locations and code examples.
+    if (/\.mdx$/i.test(path)) {
+      const parts: string[] = [];
+      let offset = 0;
+      if (text.includes("{#")) {
+        for (const node of parser.parse(text).children) {
+          if (node.type !== "heading" || !node.position) continue;
+          const start = node.position.start.offset!,
+            end = node.position.end.offset!;
+          parts.push(
+            text.slice(offset, start),
+            text
+              .slice(start, end)
+              .replace(/\{#[\w.:-]+\}(?=\s*#*\s*$)/, (id) =>
+                "x".repeat(id.length),
+              ),
+          );
+          offset = end;
+        }
+      }
+      parts.push(text.slice(offset));
+      tree = mdxParser.parse(parts.join(""));
+    } else tree = parser.parse(text);
   } catch (error) {
     if (!/\.mdx$/i.test(path)) throw error;
     return [
@@ -304,9 +328,6 @@ export function extract(
   const slugger = new GithubSlugger();
   const ids = new Set<string>();
   headingsIndex.set(path, ids);
-  if (/\b(?:id|name)\s*=\s*\{/.test(text)) ids.add("\0");
-  for (const match of text.matchAll(/<[^>]*?\s(?:id|name)=["']([^"']+)["']/g))
-    ids.add(match[1]!);
   const definitions = new Map<string, Definition>();
   const walk = (nodes: RootContent[], visit: (node: RootContent) => void) => {
     const pending = [...nodes].reverse();
@@ -327,6 +348,29 @@ export function extract(
   const claims: Claim[] = [];
   const headings: string[] = [];
   walk(tree.children, (node) => {
+    if (node.type === "html") {
+      if (/\b(?:id|name)\s*=\s*\{/.test(node.value)) ids.add("\0");
+      for (const tag of node.value.matchAll(/<[a-z][^>]*>/gi)) {
+        for (const attr of tag[0].matchAll(
+          /\s(?:id|name)\s*=\s*(["'])(.*?)\1/gi,
+        ))
+          ids.add(attr[2]!);
+      }
+    }
+    if (
+      node.type === "mdxJsxTextElement" ||
+      node.type === "mdxJsxFlowElement"
+    ) {
+      for (const attr of node.attributes) {
+        if (
+          attr.type !== "mdxJsxAttribute" ||
+          !["id", "name"].includes(attr.name)
+        )
+          continue;
+        if (typeof attr.value === "string") ids.add(attr.value);
+        else ids.add("\0");
+      }
+    }
     if (node.type === "heading") {
       if (
         node.children.some(
@@ -336,7 +380,18 @@ export function extract(
         )
       )
         ids.add("\0");
-      ids.add(slugger.slug(plain(node)));
+      const raw = text.slice(
+        node.position?.start.offset,
+        node.position?.end.offset,
+      );
+      const custom = /\s(\{#([\w.:-]+)\})\s*#*\s*$/.exec(raw);
+      if (custom) ids.add(custom[2]!);
+      const title = plain(node);
+      ids.add(
+        slugger.slug(
+          custom ? title.slice(0, -custom[1]!.length).trimEnd() : title,
+        ),
+      );
       headings.length = node.depth;
       headings[node.depth - 1] = plain(node).trim().slice(0, 200);
       return;
@@ -476,7 +531,7 @@ export function extract(
         return skip("Shell block has unsupported multiline control syntax.");
       let start = 0;
       let clone: string | undefined;
-      let root = false;
+      let cwd: string | undefined;
       for (const line of lines) {
         const offset = start;
         start += line.length + 1;
@@ -505,8 +560,16 @@ export function extract(
             previous &&
             (input === "cd " + previous || input === "cd ./" + previous)
           ) {
-            root = true;
+            cwd = ".";
             continue;
+          }
+          const move = /^cd\s+(?:\.\/)?([\w.-]+(?:\/[\w.-]+)*)\/?$/.exec(input);
+          if (move && !previous) {
+            const next = posix.join(cwd ?? ".", move[1]!);
+            if (safePath(next) && packageDirectory(next)) {
+              cwd = next;
+              continue;
+            }
           }
           if (
             /(?:^|[;|&(\s])(?:cd|pushd|popd|source|alias|function)\b/.test(
@@ -522,8 +585,8 @@ export function extract(
           const data = command(input);
           if (data)
             add(
-              root && data.kind === "script" && !data.explicitCwd
-                ? { ...data, explicitCwd: "." }
+              cwd && data.kind === "script" && !data.explicitCwd
+                ? { ...data, explicitCwd: cwd }
                 : data,
               span,
             );

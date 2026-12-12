@@ -41,7 +41,7 @@ Stale reads optional `.stale.jsonc` at the repository root. A scan uses its sele
   "limits": {
     "maxFileBytes": 2097152,
     "maxTotalBytes": 209715200,
-    "maxFiles": 20000,
+    "maxFiles": 500000,
     "timeoutSeconds": 120,
   },
 }
@@ -53,6 +53,6 @@ All settings except schema version are optional. By default Stale scans all Mark
 
 A site generator might serve `plugins.md` at `plugins/`. In the example above, `[Plugins](./plugins/)` in `docs/site/guide.md` checks `docs/site/plugins.md` instead of looking for a literal `docs/site/plugins` path. `route` is the decoded, repository-relative link destination after resolving from the linking document, without a final slash, query, or fragment. It must be extensionless. The `docs` glob scopes which linking documents use the mapping, and `source` names the exact file to check in both Git snapshots.
 
-Stale does not load the site generator, guess file extensions, or contact the site. A missing mapped source is a source-file finding, not proof that the deployed page is down. Conflicting overlapping mappings and inaccessible or non-file sources are unchecked. Ordinary relative links and documents outside the glob keep the literal check. As with other policy, a check uses the trusted base configuration unless you select a trusted alternative.
+Explicit mappings take precedence. For extensionless relative links without a literal file, Stale checks .md, .mdx, /index.md and /index.mdx. Multiple matches leave the fragment unchecked. Stale never loads a site generator or contacts the site. A missing mapped source is a source-file finding, not proof that the deployed page is down. Conflicting overlapping mappings and inaccessible or non-file sources are unchecked. As with other policy, a check uses the trusted base configuration unless you select a trusted alternative.
 
 Limits can lower the preview defaults shown above. An inventory, byte, claim, graph, or worker limit can prevent completion. Stale tracks symlinks and submodules as unsupported and Git-ignored paths remain outside the worktree inventory. Inline suppression directives and writable baselines are outside this version.
