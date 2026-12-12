@@ -76,7 +76,7 @@ try {
     /^#!\/usr\/bin\/env node/,
   );
   assert.match(installed(["--help"]), /Catch broken documentation/);
-  assert.equal(installed(["--version"]).trim(), "0.1.0");
+  assert.equal(installed(["--version"]).trim(), pack.version);
   assert.equal(JSON.parse(installed(["scan", "--format", "json"])).exitCode, 0);
   run("git", ["init", "-q", "-b", "main"], temp);
   run(

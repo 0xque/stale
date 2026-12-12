@@ -1,6 +1,6 @@
 {
   "name": "@0xque/stale",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Detect verifiable documentation contradictions in local repositories",
   "type": "module",
   "engines": {
