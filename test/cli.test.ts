@@ -402,7 +402,7 @@ describe("file, script and lifecycle rules", () => {
           before: [
             {
               path: source,
-              detail: "mapped source present for docs/use/plugins",
+              detail: "Heading exists.",
             },
           ],
           after: [
