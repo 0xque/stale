@@ -26,6 +26,10 @@ export const ruleInfo = {
     description: "A documented repository path was removed.",
     fix: "Update the path or restore the file.",
   },
+  "cli.flag-missing": {
+    description: "A documented CLI flag was removed.",
+    fix: "Update the example or restore the flag.",
+  },
   "script.missing": {
     description: "A literal package command names an undeclared script.",
     fix: "Update the command or restore the package script.",
@@ -68,6 +72,7 @@ const schemas = z
         "nav.page-missing": severity.optional(),
         "heading.missing": severity.optional(),
         "file.path-removed": severity.optional(),
+        "cli.flag-missing": severity.optional(),
         "script.missing": severity.optional(),
         "api.export-removed": severity.optional(),
       })

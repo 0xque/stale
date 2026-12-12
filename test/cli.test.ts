@@ -953,3 +953,66 @@ test("instruction files keep full coverage with custom documentation filters", (
       ),
     ).toHaveLength(3);
 });
+
+test("only removed flags of declared local binaries block a check", () => {
+  const root = fresh();
+  init(root);
+  const sources = {
+    widget:
+      "import {parseArgs} from 'node:util'; parseArgs({options:{'old-name':{type:'boolean'}}});",
+    tool: "import { Command } from 'commander'; const program=new Command(); program.option('-o, --old-name <value>').parse();",
+    demo: "const yargs=require('yargs'); yargs.option('old-name',{type:'string'}).parse()",
+  };
+  write(
+    root,
+    "package.json",
+    JSON.stringify({
+      bin: { widget: "./widget.ts", tool: "tool.js", demo: "demo.cjs" },
+    }),
+  );
+  write(
+    root,
+    "AGENTS.md",
+    "`widget --old-name`\n\n```sh\ntool --old-name x\nnpx demo --old-name=value\ngit commit --amend\nnode --test\npnpm --filter app\nnpm --version\ntool -- --old-name\n```",
+  );
+  function update(rename: boolean) {
+    for (const [key, source] of Object.entries(sources))
+      write(
+        root,
+        key + { widget: ".ts", tool: ".js", demo: ".cjs" }[key]!,
+        rename ? source.replace("old-name", "new-name") : source,
+      );
+  }
+  update(false);
+  commit(root, "static flags");
+  update(true);
+  const result = json(root, "check", "--rule", "cli.flag-missing");
+  expect(result.exitCode).toBe(1);
+  expect(
+    result.findings.map((f) => [f.ruleId, f.lifecycle, f.message]),
+  ).toEqual(
+    ["widget", "tool", "demo"].map((name) => [
+      "cli.flag-missing",
+      "regression",
+      name + " no longer declares --old-name.",
+    ]),
+  );
+  expect(json(root, "scan", "--rule", "cli.flag-missing").exitCode).toBe(0);
+  write(
+    root,
+    "widget.ts",
+    "import {parseArgs} from 'node:util'; parseArgs({options:{...generated}})",
+  );
+  write(
+    root,
+    "tool.js",
+    "import {program} from 'commander'; program.option(flag).parse()",
+  );
+  write(root, "demo.cjs", "require('minimist')(process.argv)");
+  const skipped = cli(root, "check", "--rule", "cli.flag-missing", "--verbose");
+  expect(skipped.status).toBe(0);
+  for (const bin of Object.keys(sources))
+    expect(skipped.stdout).toContain(
+      "Unsupported or dynamic CLI parser for " + bin,
+    );
+});

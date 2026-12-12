@@ -25,3 +25,9 @@ Stale checks literal run commands from npm, pnpm, Yarn and Bun, npm test and sta
 Checks static ES imports in JavaScript and TypeScript fences and MDX module declarations. MDX is parsed without evaluating JSX or loading components. Invalid MDX is reported as unchecked. Stale indexes the root package and npm workspaces by exact manifest name. It supports source `main` entries, exact `exports` subpaths, and flat ordered `import` / `require` / `default` branches. A mapping can select a source entry explicitly. CommonJS, package export patterns, packages outside the local inventory, missing generated outputs, plugins, unsupported compiler configurations, unresolved graphs and external source-module dependencies leave analysis unchecked. A flat conditional entry with unknown condition keys also stays unchecked.
 
 The compiler checks aliases, relative barrels, default ES exports, and explicit type-only exports in the supported graph. A TypeScript import without namespace evidence is unchecked when its only matching public export is type-only. This check concerns the named source API. It does not validate package tarball contents or call signatures.
+
+## `cli.flag-missing`
+
+Stale matches literal long options before the `--` separator in shell fences and inline commands. The command must name a root package.json binary directly or through npx. A check requires a static declaration in the Git base and its absence in the same parser family at head. A scan alone cannot prove removal.
+
+Supported forms include literal Node util.parseArgs option objects, Commander option and requiredOption strings, and yargs option calls and options objects in the bin entry itself. Stale does not load modules, follow wrappers, infer subcommand scopes or emulate runtime aliases. Missing entry files, unsupported parsers and dynamic option keys remain unchecked. Use verbose output for details.

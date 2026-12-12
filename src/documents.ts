@@ -25,6 +25,7 @@ export type Span = {
 };
 
 type ClaimData =
+  | { kind: "flag"; bin: string; flag: string }
   | {
       kind: "file-link";
       target: string;
@@ -280,6 +281,7 @@ export function extract(
   text: string,
   inline: boolean,
   headingsIndex = new Map<string, Set<string>>(),
+  bins: ReadonlySet<string> = new Set(),
 ): Claim[] {
   const positions = new Locations(path, text);
   if (path.endsWith(".json")) return navigation(path, text, positions);
@@ -351,6 +353,32 @@ export function extract(
     const anchor = headings.filter(Boolean).join("\u0000");
     const add = (data: ClaimData, span = block) =>
       claims.push({ ...data, span, anchor });
+    const flags = (input: string, span = block) => {
+      const tokens = input.trim().split(/\s+/);
+      if (tokens[0] === "npx") tokens.shift();
+      const bin = tokens.shift();
+      if (!bin || !bins.has(bin)) return false;
+      if (!/^[\w\s./:=@,+-]+$/.test(input)) {
+        add(
+          {
+            kind: "unsupported",
+            ruleId: "cli.flag-missing",
+            identity: bin,
+            reason: "Unsupported CLI argument syntax.",
+          },
+          span,
+        );
+        return true;
+      }
+      const names = new Set<string>();
+      for (const token of tokens) {
+        if (token === "--") break;
+        const flag = /^(--[\w-]+)(?:=|$)/.exec(token)?.[1];
+        if (flag) names.add(flag);
+      }
+      for (const flag of names) add({ kind: "flag", bin, flag }, span);
+      return names.size > 0;
+    };
     if (historical) {
       if (
         node.type === "code" ||
@@ -395,6 +423,7 @@ export function extract(
     if (node.type === "inlineCode" && inline) {
       const data = command(node.value);
       if (data) add(data);
+      else flags(node.value);
     }
     if (node.type !== "code") return;
     const skip = (reason: string, span = block) =>
@@ -498,7 +527,7 @@ export function extract(
                 : data,
               span,
             );
-          else
+          else if (!flags(input, span))
             skip(
               clone
                 ? "Clone destination inferred only."

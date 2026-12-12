@@ -1,3 +1,4 @@
+import { binaries, inventory } from "./flags.js";
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { parse, type ParseError } from "jsonc-parser";
@@ -255,6 +256,8 @@ function rule(claim: Claim): RuleId {
   switch (claim.kind) {
     case "unsupported":
       return claim.ruleId;
+    case "flag":
+      return "cli.flag-missing";
     case "script":
       return "script.missing";
     case "import":
@@ -285,6 +288,11 @@ export function analyze(
   const results: Result[] = [];
   snapshot.preload(documents);
   const headings = new Map<string, Set<string>>();
+  const bins = binaries(parsedJson(snapshot.read("package.json")));
+  const names = new Set(bins.keys());
+  const current = inventory(snapshot, bins);
+  const previous =
+    base && inventory(base, binaries(parsedJson(base.read("package.json"))));
   const claims = documents.flatMap((path) => {
     const text = snapshot.read(path);
     if (
@@ -295,7 +303,7 @@ export function analyze(
         "Required Markdown content is unavailable, undecodable, or exceeds the file limit.",
       );
     }
-    return extract(path, text, policy.inline, headings);
+    return extract(path, text, policy.inline, headings, names);
   });
   if (claims.length > 100_000)
     throw new Error("Documentation claim limit exceeded.");
@@ -345,6 +353,43 @@ export function analyze(
   const evaluate = (claim: Claim): [string, Evaluation] | undefined => {
     if (claim.kind === "unsupported")
       return [identity(claim, "", claim.identity), unchecked(claim.reason)];
+    if (claim.kind === "flag") {
+      const { bin, flag } = claim;
+      const key = identity(claim, bin, flag);
+      const path = bins.get(bin);
+      const now = current(bin);
+      if (!now)
+        return [
+          key,
+          unchecked("Unsupported or dynamic CLI parser for " + bin + ".", path),
+        ];
+      if (now.flags.has(flag))
+        return [
+          key,
+          {
+            state: "valid",
+            message: "Flag declared.",
+            evidence: [evidence(flag + " declared", path)],
+          },
+        ];
+      const old = previous?.(bin);
+      if (!old || old.parser !== now.parser || !old.flags.has(flag))
+        return [
+          key,
+          unchecked(
+            "No matching static CLI flag declaration in the Git base.",
+            path,
+          ),
+        ];
+      return [
+        key,
+        {
+          state: "invalid",
+          message: bin + " no longer declares " + flag + ".",
+          evidence: [evidence(flag + " absent", path)],
+        },
+      ];
+    }
     if (claim.kind === "file-link") {
       const { target: raw, fragment, mode } = claim;
       const document = claim.span.path;

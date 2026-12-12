@@ -197,7 +197,8 @@
             "api.export-removed",
             "nav.page-missing",
             "heading.missing",
-            "file.path-removed"
+            "file.path-removed",
+            "cli.flag-missing"
           ],
           "properties": {
             "file.link-missing": {
@@ -216,6 +217,9 @@
               "$ref": "#/$defs/ruleCounts"
             },
             "file.path-removed": {
+              "$ref": "#/$defs/ruleCounts"
+            },
+            "cli.flag-missing": {
               "$ref": "#/$defs/ruleCounts"
             }
           },
@@ -362,6 +366,25 @@
         },
         {
           "type": "object",
+          "required": ["kind", "span", "bin", "flag"],
+          "properties": {
+            "kind": {
+              "const": "flag"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "bin": {
+              "type": "string"
+            },
+            "flag": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
           "required": ["kind", "span", "ruleId", "reason", "identity"],
           "properties": {
             "kind": {
@@ -377,7 +400,8 @@
                 "api.export-removed",
                 "nav.page-missing",
                 "heading.missing",
-                "file.path-removed"
+                "file.path-removed",
+                "cli.flag-missing"
               ]
             },
             "reason": {
@@ -411,7 +435,8 @@
             "api.export-removed",
             "nav.page-missing",
             "heading.missing",
-            "file.path-removed"
+            "file.path-removed",
+            "cli.flag-missing"
           ]
         },
         "fingerprint": {
