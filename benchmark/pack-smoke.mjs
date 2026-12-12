@@ -48,16 +48,10 @@ try {
     "LICENSE",
     "dist/cli.js",
     "dist/worker.js",
-    "docs/report.schema.json",
   ])
     assert(paths.has(required), required);
   for (const path of paths)
-    assert(
-      /^(?:dist\/|docs\/report\.schema\.json$|package\.json$|README\.md$|LICENSE$)/.test(
-        path,
-      ),
-      path,
-    );
+    assert(/^(?:dist\/|package\.json$|README\.md$|LICENSE$)/.test(path), path);
   writeFileSync(join(temp, "package.json"), '{"private":true}');
   run(
     process.execPath,

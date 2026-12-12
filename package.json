@@ -4,27 +4,27 @@
   "description": "Detect verifiable documentation contradictions in local repositories",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "bin": {
     "stale": "./dist/cli.js"
   },
   "files": [
-    "dist",
-    "docs/report.schema.json",
+    "dist/",
     "README.md",
     "LICENSE"
   ],
   "license": "MIT",
   "repository": "github:0xque/stale",
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && vitest run --testTimeout 60000",
     "lint": "eslint src test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:pack": "node benchmark/pack-smoke.mjs"
+    "test:pack": "node benchmark/pack-smoke.mjs",
+    "prepublishOnly": "npm run build && npm test"
   },
   "dependencies": {
     "commander": "14.0.2",
@@ -47,5 +47,8 @@
     "prettier": "3.10.2",
     "typescript-eslint": "8.75.0",
     "vitest": "5.1.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -6,7 +6,7 @@ Stale reads optional `.stale.jsonc` at the repository root. A scan uses its sele
 {
   "schemaVersion": 1,
   "docs": {
-    "include": ["**/*.md"],
+    "include": ["**/*.md", "**/*.mdx", "**/*.json"],
     "exclude": ["**/CHANGELOG.md", "**/LICENSE.md", "**/archive/**"],
     "inline": true,
   },
@@ -43,7 +43,7 @@ Stale reads optional `.stale.jsonc` at the repository root. A scan uses its sele
 }
 ```
 
-All settings except schema version are optional. The default document glob is `**/*.md`. Documentation exclusions cover common versioned, archived, generated, and dependency folders as well as changelog and license Markdown. Override the configurable document globs with simple repository-relative patterns. Protected paths stay protected, including Git internals, dependency folders, credential stores, and environment files. Rule values are `error`, `warning`, and `off`. Workspace mappings that overlap and disagree leave the affected command unchecked. Duplicate entrypoint mappings are invalid.
+All settings except schema version are optional. By default Stale scans all Markdown and MDX files plus docs.json, mint.json, _meta.json and meta.json anywhere in the snapshot. Git worktrees include tracked files and untracked files allowed by Git ignore rules. Commit and index checks use tracked files. `docs.include` replaces the default selection within those file types. Both `docs.ignore` and `docs.exclude` subtract matches, including manifests. `docs.inline` controls inline commands. Protected paths stay protected, including Git internals, dependency folders, credential stores, and environment files. Rule values are `error`, `warning`, and `off`. Workspace mappings that overlap and disagree leave the affected command unchecked. Duplicate entrypoint mappings are invalid.
 
 ## Site routes
 
