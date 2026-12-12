@@ -14,9 +14,21 @@ export const ruleInfo = {
     description: "Local Markdown target is missing.",
     fix: "Update the link or restore its target.",
   },
+  "nav.page-missing": {
+    description: "A navigation page is missing.",
+    fix: "Update the navigation entry or restore the page.",
+  },
+  "heading.missing": {
+    description: "A local heading anchor is missing.",
+    fix: "Update the fragment or restore the heading.",
+  },
+  "file.path-removed": {
+    description: "A documented repository path was removed.",
+    fix: "Update the path or restore the file.",
+  },
   "script.missing": {
-    description: "A literal npm command names an undeclared script.",
-    fix: "Update the command or restore the npm script.",
+    description: "A literal package command names an undeclared script.",
+    fix: "Update the command or restore the package script.",
   },
   "api.export-removed": {
     description: "A static import names an absent local public export.",
@@ -53,6 +65,9 @@ const schemas = z
     rules: z
       .strictObject({
         "file.link-missing": severity.optional(),
+        "nav.page-missing": severity.optional(),
+        "heading.missing": severity.optional(),
+        "file.path-removed": severity.optional(),
         "script.missing": severity.optional(),
         "api.export-removed": severity.optional(),
       })

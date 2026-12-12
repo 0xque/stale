@@ -295,7 +295,7 @@ describe("file, script and lifecycle rules", () => {
     const base = commit(root, "Document application");
     expect(json(root, "scan")).toMatchObject({
       exitCode: 0,
-      coverage: { claims: 4, unchecked: 1 },
+      coverage: { claims: 5, unchecked: 1 },
     });
     rmSync(join(root, "packages/app/café.md"));
     write(root, "packages/app/package.json", '{"name":"app","scripts":{}}');
@@ -331,7 +331,7 @@ describe("file, script and lifecycle rules", () => {
         "--rule",
         "script.missing",
       ).coverage.claims,
-    ).toBe(3);
+    ).toBe(2);
   });
 
   test("verifies explicit clean routes without guessing other links or trusting head-only policy", () => {
@@ -763,9 +763,18 @@ test("checks literal scripts and cloned root without executing commands", () => 
   expect(
     report.findings.filter((f) => f.lifecycle === "regression"),
   ).toHaveLength(5);
-  expect(cli(root, "check", "--verbose").stdout).toContain(
-    "exec resolves binaries",
-  );
+  const output = cli(root, "check", "--verbose").stdout;
+  for (const command of [
+    "pnpm build",
+    "yarn lint",
+    "bun run dev",
+    "npm test",
+    "npm start",
+  ])
+    expect(output).toContain(command + " refers");
+  expect(output).not.toContain("npm run build");
+  expect(output).toContain("restore the package script");
+  expect(output).toContain("exec resolves binaries");
   write(root, "README.md", "```sh\ncd nonexistent\nnpm test\n```");
   const result = cli(root, "check", "--verbose");
   expect(result.status).toBe(0);
@@ -838,6 +847,13 @@ See \`src/foo.ts\`. Ordinary prose https://example.invalid
   const regressions = result.findings.filter(
     (f) => f.lifecycle === "regression",
   );
+  for (const [id, count] of [
+    ["nav.page-missing", 4],
+    ["heading.missing", 2],
+    ["file.path-removed", 1],
+  ] as const)
+    expect(regressions.filter((f) => f.ruleId === id)).toHaveLength(count);
+  expect(json(root, "check", "--rule", "file.link-missing").exitCode).toBe(0);
   expect(regressions.map((f) => f.claim.span.path).sort()).toEqual([
     "README.md",
     "docs/_meta.json",

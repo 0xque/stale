@@ -2,9 +2,17 @@
 
 ## `file.link-missing`
 
-Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. Queries are ignored. Fragment-only and cross-page links use GitHub heading slugs, including duplicate suffixes. For clean routes, [configure a source mapping](configuration.md#site-routes). Root-relative links require a mapping. Unavailable heading inventories and dynamic identifiers can leave a fragment unchecked. Rendered JSX, generator plugins and custom slug algorithms are outside scope.
+Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. Queries are ignored.
 
-This rule also checks Mintlify navigation page arrays in `docs.json` and `mint.json`, Nextra page keys in `_meta.json` and Fumadocs `meta.json` pages. Slugs resolve relative to the manifest, including Markdown and MDX index pages. Folder entries, external links and generator directives do not establish a missing page.
+## `heading.missing`
+
+Fragment-only and cross-page links use GitHub heading slugs, including duplicate suffixes. For clean routes, [configure a source mapping](configuration.md#site-routes). Root-relative links require a mapping. Unavailable heading inventories and dynamic identifiers can leave a fragment unchecked. Rendered JSX, generator plugins and custom slug algorithms are outside scope.
+
+## `nav.page-missing`
+
+Checks Mintlify navigation page arrays in `docs.json` and `mint.json`, Nextra page keys in `_meta.json` and Fumadocs `meta.json` pages. Slugs resolve relative to the manifest, including Markdown and MDX index pages. Folder entries, external links and generator directives do not establish a missing page.
+
+## `file.path-removed`
 
 Inline code such as `src/foo.ts` names a repository-relative file. Only a regular file in the Git base that is absent in the head can produce a removal finding. A standalone scan has no removal evidence.
 

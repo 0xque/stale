@@ -251,16 +251,20 @@ function compilerConfigSupported(snapshot: Snapshot, path: string) {
   }
 }
 
-const rule = (claim: Claim): RuleId =>
-  claim.kind === "unsupported"
-    ? claim.ruleId
-    : (
-        {
-          "file-link": "file.link-missing",
-          script: "script.missing",
-          import: "api.export-removed",
-        } as const
-      )[claim.kind];
+function rule(claim: Claim): RuleId {
+  switch (claim.kind) {
+    case "unsupported":
+      return claim.ruleId;
+    case "script":
+      return "script.missing";
+    case "import":
+      return "api.export-removed";
+    case "file-link":
+      if (claim.mode === "nav") return "nav.page-missing";
+      if (claim.mode === "path") return "file.path-removed";
+      return claim.fragment ? "heading.missing" : "file.link-missing";
+  }
+}
 
 export function analyze(
   snapshot: Snapshot,
@@ -440,6 +444,8 @@ export function analyze(
         (source && fact === "present" && !snapshot.isRegular(path))
       )
         return unknown("Link target is outside the authoritative file index.");
+      if (fact === "absent" && fragment)
+        return unknown("Heading target page is missing.");
       if (fact === "absent")
         return verdict(
           false,
@@ -537,13 +543,12 @@ export function analyze(
         object(data.scripts) && Object.hasOwn(data.scripts, claim.script)
           ? {
               state: "valid",
-              message: "npm script is declared.",
+              message: "Package script is declared.",
               evidence: [evidence("script declared", manifestPath)],
             }
           : {
               state: "invalid",
-              message:
-                "npm run " + claim.script + " refers to an undeclared script.",
+              message: claim.command + " refers to an undeclared script.",
               evidence: [evidence("script absent", manifestPath)],
             },
       ];

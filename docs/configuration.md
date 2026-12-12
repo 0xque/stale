@@ -12,6 +12,9 @@ Stale reads optional `.stale.jsonc` at the repository root. A scan uses its sele
   },
   "rules": {
     "file.link-missing": "error",
+    "nav.page-missing": "error",
+    "heading.missing": "error",
+    "file.path-removed": "error",
     "script.missing": "warning",
     "api.export-removed": "error",
   },

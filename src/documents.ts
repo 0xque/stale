@@ -31,7 +31,7 @@ type ClaimData =
       mode?: "path" | "nav";
       fragment?: string;
     }
-  | { kind: "script"; script: string; explicitCwd?: string }
+  | { kind: "script"; command: string; script: string; explicitCwd?: string }
   | {
       kind: "import";
       specifier: string;
@@ -40,7 +40,7 @@ type ClaimData =
     }
   | {
       kind: "unsupported";
-      ruleId: "file.link-missing" | "script.missing" | "api.export-removed";
+      ruleId: import("./policy.js").RuleId;
       reason: string;
       identity: string;
     };
@@ -161,7 +161,12 @@ function command(text: string): ClaimData | undefined {
     /^(?:NAME|SCRIPT|SCRIPT_NAME)$/.test(script)
   )
     return unsupported;
-  return { kind: "script", script, ...(explicitCwd ? { explicitCwd } : {}) };
+  return {
+    kind: "script",
+    command: input,
+    script,
+    ...(explicitCwd ? { explicitCwd } : {}),
+  };
 }
 
 export function linkPath(document: string, target: string) {
@@ -204,7 +209,7 @@ function navigation(path: string, text: string, positions: Locations): Claim[] {
     if (!target || /^(?:\.\.\.|---|\*|!|\[|<|@)|[?#{}]/.test(target)) {
       claims.push({
         kind: "unsupported",
-        ruleId: "file.link-missing",
+        ruleId: "nav.page-missing",
         identity: "nav",
         reason: "Navigation directive or dynamic route.",
         span,
@@ -218,7 +223,7 @@ function navigation(path: string, text: string, positions: Locations): Claim[] {
     return [
       {
         kind: "unsupported",
-        ruleId: "file.link-missing",
+        ruleId: "nav.page-missing",
         identity: "nav",
         reason: "Invalid navigation manifest.",
         span: positions.span(0, 0),
@@ -367,8 +372,8 @@ export function extract(
         const [raw, ...parts] = url.split("#");
         const target = raw!.split("?")[0]!;
         const fragment = parts.join("#");
-        if (target || fragment)
-          add({ kind: "file-link", target, ...(fragment ? { fragment } : {}) });
+        if (target) add({ kind: "file-link", target });
+        if (fragment) add({ kind: "file-link", target, fragment });
       }
     }
     if (node.type === "mdxjsEsm") {

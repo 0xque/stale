@@ -194,7 +194,10 @@
           "required": [
             "file.link-missing",
             "script.missing",
-            "api.export-removed"
+            "api.export-removed",
+            "nav.page-missing",
+            "heading.missing",
+            "file.path-removed"
           ],
           "properties": {
             "file.link-missing": {
@@ -204,6 +207,15 @@
               "$ref": "#/$defs/ruleCounts"
             },
             "api.export-removed": {
+              "$ref": "#/$defs/ruleCounts"
+            },
+            "nav.page-missing": {
+              "$ref": "#/$defs/ruleCounts"
+            },
+            "heading.missing": {
+              "$ref": "#/$defs/ruleCounts"
+            },
+            "file.path-removed": {
               "$ref": "#/$defs/ruleCounts"
             }
           },
@@ -286,8 +298,12 @@
             "span": {
               "$ref": "#/$defs/span"
             },
-            "fragment": { "type": "string" },
-            "mode": { "enum": ["path", "nav"] },
+            "fragment": {
+              "type": "string"
+            },
+            "mode": {
+              "enum": ["path", "nav"]
+            },
             "target": {
               "type": "string"
             }
@@ -308,6 +324,9 @@
               "type": "string"
             },
             "explicitCwd": {
+              "type": "string"
+            },
+            "command": {
               "type": "string"
             }
           },
@@ -355,7 +374,10 @@
               "enum": [
                 "file.link-missing",
                 "script.missing",
-                "api.export-removed"
+                "api.export-removed",
+                "nav.page-missing",
+                "heading.missing",
+                "file.path-removed"
               ]
             },
             "reason": {
@@ -383,7 +405,14 @@
       ],
       "properties": {
         "ruleId": {
-          "enum": ["file.link-missing", "script.missing", "api.export-removed"]
+          "enum": [
+            "file.link-missing",
+            "script.missing",
+            "api.export-removed",
+            "nav.page-missing",
+            "heading.missing",
+            "file.path-removed"
+          ]
         },
         "fingerprint": {
           "type": "string",
