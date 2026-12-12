@@ -1,0 +1,1283 @@
+{
+  "sample": [
+    {
+      "rank": 1,
+      "repo": "morluto/rea",
+      "sha": "4acbc17e9058441e635265adefe10b968f2d8fe8",
+      "sizeKiB": 311737,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 10631
+    },
+    {
+      "rank": 2,
+      "repo": "freeCodeCamp/freeCodeCamp",
+      "sha": "0916ba0e7aefd329cffdbd90a541bd1c2529123e",
+      "sizeKiB": 587588,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 20196
+    },
+    {
+      "rank": 3,
+      "repo": "openclaw/openclaw",
+      "sha": "64a08ca4eb39aca91fb07ca1eead60c9ece0aa43",
+      "sizeKiB": 23111777,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 69246
+    },
+    {
+      "rank": 4,
+      "repo": "nilbuild/developer-roadmap",
+      "sha": "7fe3c2333dece3f3cd2448f090187bf287ba0738",
+      "sizeKiB": 365409,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 1
+      },
+      "trackedFiles": 11452
+    },
+    {
+      "rank": 5,
+      "repo": "deepseek-ai/deepseek-harness",
+      "sha": "bb6cdc38265d7e445b9ae6e18ff025cc918a9b87",
+      "sizeKiB": 486531,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 26028
+    },
+    {
+      "rank": 6,
+      "repo": "anomalyco/opencode",
+      "sha": "c542d43e5a345dab54128787c1b1b706686704b4",
+      "sizeKiB": 826601,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 15,
+        "file.link-missing": 4,
+        "heading.missing": 899
+      },
+      "trackedFiles": 16750
+    },
+    {
+      "rank": 7,
+      "repo": "firecrawl/firecrawl",
+      "sha": "97f726cb4723b3c6c4733a5e4d0763b5d24d7208",
+      "sizeKiB": 198048,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 10
+      },
+      "trackedFiles": 1572
+    },
+    {
+      "rank": 8,
+      "repo": "n8n-io/n8n",
+      "sha": "306b2f2e34db7363bac9cd46dbd5599dddd9a949",
+      "sizeKiB": 1006678,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 38613
+    },
+    {
+      "rank": 9,
+      "repo": "vuejs/vue",
+      "sha": "9e88707940088cb1f4cd7dd210c9168a50dc347c",
+      "sizeKiB": 32152,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 1
+      },
+      "trackedFiles": 508
+    },
+    {
+      "rank": 10,
+      "repo": "microsoft/vscode",
+      "sha": "07f8a514cd947d774e8c77664fd2a223d5407878",
+      "sizeKiB": 1729728,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 22612
+    },
+    {
+      "rank": 11,
+      "repo": "stablyai/orca",
+      "sha": "2653fa75be2e0c6193542dd76ea9acfe692ff2b8",
+      "sizeKiB": 4894636,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 45420
+    },
+    {
+      "rank": 12,
+      "repo": "clash-verge-rev/clash-verge-rev",
+      "sha": "00eaf26493d849c03d594003a5cab2feeb4ebd02",
+      "sizeKiB": 92273,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 808
+    },
+    {
+      "rank": 13,
+      "repo": "anthropics/claude-code",
+      "sha": "ec74d79ab9a5dac3a50308dcb56ba69edcea78f1",
+      "sizeKiB": 39243,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 3462
+    },
+    {
+      "rank": 14,
+      "repo": "iptv-org/iptv",
+      "sha": "5a50b3baadde9460d98430672e465532dbcbaced",
+      "sizeKiB": 1452354,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 2
+      },
+      "trackedFiles": 577
+    },
+    {
+      "rank": 15,
+      "repo": "yangshun/tech-interview-handbook",
+      "sha": "e1d28e8886c0b6ff3e50da991ce0e895134ddc59",
+      "sizeKiB": 33702,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 7
+      },
+      "trackedFiles": 603
+    },
+    {
+      "rank": 16,
+      "repo": "garrytan/gstack",
+      "sha": "aca69b8f54cc81613ada0328e1886aaa49623fdd",
+      "sizeKiB": 318586,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 5847
+    },
+    {
+      "rank": 17,
+      "repo": "excalidraw/excalidraw",
+      "sha": "a0351b808cc3c41286da8f0f0cc5e746dc7cccca",
+      "sizeKiB": 112578,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 3,
+        "script.missing": 4,
+        "file.link-missing": 1
+      },
+      "trackedFiles": 1465
+    },
+    {
+      "rank": 18,
+      "repo": "shadcn-ui/ui",
+      "sha": "c666d3cf934de461faf5ebfb24717cf06ab3bbd5",
+      "sizeKiB": 77449,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 2,
+        "nav.page-missing": 4,
+        "heading.missing": 2
+      },
+      "trackedFiles": 6580
+    },
+    {
+      "rank": 19,
+      "repo": "earendil-works/pi",
+      "sha": "cd45ff1aa1503fd238f47768104e7c5d9e7eb3f5",
+      "sizeKiB": 166978,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 24,
+        "file.link-missing": 22,
+        "heading.missing": 134
+      },
+      "trackedFiles": 7703
+    },
+    {
+      "rank": 20,
+      "repo": "TauricResearch/TradingAgents",
+      "sha": "1441337941cfca71085719daa1997cb3a4335694",
+      "sizeKiB": 11420,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 234
+    },
+    {
+      "rank": 21,
+      "repo": "thedotmack/claude-mem",
+      "sha": "bf7a07ddbd38d2de7eb9844bb12d33e60540ee21",
+      "sizeKiB": 1066051,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 15,
+        "file.link-missing": 50
+      },
+      "trackedFiles": 4592
+    },
+    {
+      "rank": 22,
+      "repo": "paperclipai/paperclip",
+      "sha": "773f146329d2762a447ac9d3d45fffc0bf016f53",
+      "sizeKiB": 608467,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 22,
+        "script.missing": 10,
+        "heading.missing": 13
+      },
+      "trackedFiles": 17376
+    },
+    {
+      "rank": 23,
+      "repo": "immich-app/immich",
+      "sha": "4ffb74c5d41d7fa1929941229b255db7dee31960",
+      "sizeKiB": 332329,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 6,
+        "file.link-missing": 4
+      },
+      "trackedFiles": 3805
+    },
+    {
+      "rank": 24,
+      "repo": "supabase/supabase",
+      "sha": "6cf74b7e208c3682e80d6fc0046357675a48177d",
+      "sizeKiB": 2577391,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 37,
+        "heading.missing": 112,
+        "file.link-missing": 142
+      },
+      "trackedFiles": 18595
+    },
+    {
+      "rank": 25,
+      "repo": "nexu-io/open-design",
+      "sha": "5898d2fe6b4fe3696dac5b813a52a2ddeabbff45",
+      "sizeKiB": 3663408,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 75,
+        "heading.missing": 2,
+        "file.link-missing": 69
+      },
+      "trackedFiles": 14318
+    },
+    {
+      "rank": 26,
+      "repo": "google-gemini/gemini-cli",
+      "sha": "2ecf9dce45c43d3277b417a482ec70965cc66203",
+      "sizeKiB": 106161,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 3,
+        "heading.missing": 14
+      },
+      "trackedFiles": 3080
+    },
+    {
+      "rank": 27,
+      "repo": "microsoft/playwright",
+      "sha": "dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a",
+      "sizeKiB": 249888,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 619,
+        "heading.missing": 44
+      },
+      "trackedFiles": 3178
+    },
+    {
+      "rank": 28,
+      "repo": "angular/angular",
+      "sha": "5dd2c450a1caaaadb11ccdb9b323b3f152883375",
+      "sizeKiB": 681325,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 22,
+        "heading.missing": 20,
+        "file.link-missing": 1186
+      },
+      "trackedFiles": 11761
+    },
+    {
+      "rank": 29,
+      "repo": "ant-design/ant-design",
+      "sha": "36eea5f6c8e4f8ecdbf7954affffc59b29d04bd2",
+      "sizeKiB": 286866,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 4,
+        "heading.missing": 233,
+        "script.missing": 3
+      },
+      "trackedFiles": 5079
+    },
+    {
+      "rank": 30,
+      "repo": "OpenCut-app/OpenCut",
+      "sha": "e668010778568641babef2cc40be4703ae6916d6",
+      "sizeKiB": 28243,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 1
+      },
+      "trackedFiles": 130
+    },
+    {
+      "rank": 31,
+      "repo": "tailwindlabs/tailwindcss",
+      "sha": "4a74dde2ee972de7f58548ac6f8b626ffc19f002",
+      "sizeKiB": 114810,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 569
+    },
+    {
+      "rank": 32,
+      "repo": "heygen-com/hyperframes",
+      "sha": "23fecec179944c0f75d0023acd19a5aefe344c43",
+      "sizeKiB": 581537,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 1
+      },
+      "trackedFiles": 11780
+    },
+    {
+      "rank": 33,
+      "repo": "Stirling-Tools/Stirling-PDF",
+      "sha": "a3d0ee0447054da8affce1ad995a01cfc5b3a5ec",
+      "sizeKiB": 744401,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 5,
+        "heading.missing": 1
+      },
+      "trackedFiles": 9462
+    },
+    {
+      "rank": 34,
+      "repo": "pingdotgg/t3code",
+      "sha": "171f2c2e0e89b74dddddf7aa5bec929c7aae6c13",
+      "sizeKiB": 1784470,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 35235
+    },
+    {
+      "rank": 35,
+      "repo": "Egonex-AI/Understand-Anything",
+      "sha": "0d4ee57b5a517e674684ed7a14e027924878b1c2",
+      "sizeKiB": 35723,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 540
+    },
+    {
+      "rank": 36,
+      "repo": "puppeteer/puppeteer",
+      "sha": "2d611a8c6ee54069ec4436e679a59a6833cf010b",
+      "sizeKiB": 1652929,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 17,
+        "script.missing": 4,
+        "heading.missing": 1
+      },
+      "trackedFiles": 1620
+    },
+    {
+      "rank": 37,
+      "repo": "OpenHands/OpenHands",
+      "sha": "def0355969d6a3e340db3d3ff188427b0071beb9",
+      "sizeKiB": 758297,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 1
+      },
+      "trackedFiles": 3184
+    },
+    {
+      "rank": 38,
+      "repo": "cheaper-inference/OmniRoute",
+      "sha": "68b36bec98bfa031d391f89472a7f9b1d0182e0d",
+      "sizeKiB": 4200302,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 32292
+    },
+    {
+      "rank": 39,
+      "repo": "koala73/worldmonitor",
+      "sha": "a33d9659e1a947a4d808d74bb7176d6f430b09b9",
+      "sizeKiB": 437978,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 39,
+        "heading.missing": 23,
+        "script.missing": 5
+      },
+      "trackedFiles": 10973
+    },
+    {
+      "rank": 40,
+      "repo": "modelcontextprotocol/servers",
+      "sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce",
+      "sizeKiB": 35864,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 495
+    },
+    {
+      "rank": 41,
+      "repo": "storybookjs/storybook",
+      "sha": "c2f5739fdc8f61c9769eaf6fb7adfad336f1c588",
+      "sizeKiB": 1172252,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 169,
+        "heading.missing": 7,
+        "script.missing": 7
+      },
+      "trackedFiles": 9888
+    },
+    {
+      "rank": 42,
+      "repo": "mermaid-js/mermaid",
+      "sha": "37aed1afb1cba9288486adfc4e586b4785714bb1",
+      "sizeKiB": 368149,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 55,
+        "file.link-missing": 51,
+        "script.missing": 44
+      },
+      "trackedFiles": 17509
+    },
+    {
+      "rank": 43,
+      "repo": "ChatGPTNextWeb/NextChat",
+      "sha": "1d3dc331512929a4b1d3e82354e72acce33b5c7a",
+      "sizeKiB": 23969,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 5
+      },
+      "trackedFiles": 423
+    },
+    {
+      "rank": 44,
+      "repo": "lobehub/lobehub",
+      "sha": "e3443046c959c96551b4797fa7df961eca7bf42c",
+      "sizeKiB": 703352,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 28640
+    },
+    {
+      "rank": 45,
+      "repo": "vitejs/vite",
+      "sha": "b021d811b97b565993924d8711a1162926ad4d52",
+      "sizeKiB": 78772,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 25,
+        "file.link-missing": 58,
+        "script.missing": 7
+      },
+      "trackedFiles": 3036
+    },
+    {
+      "rank": 46,
+      "repo": "realworld-apps/realworld",
+      "sha": "4248dbe042138a357578c15a655a38c12abba353",
+      "sizeKiB": 35434,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 1,
+        "file.link-missing": 1
+      },
+      "trackedFiles": 337
+    },
+    {
+      "rank": 47,
+      "repo": "ruvnet/ruflo",
+      "sha": "c509778f9c44eae601d848232682de4aa850a4b1",
+      "sizeKiB": 763298,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 276,
+        "heading.missing": 46,
+        "script.missing": 35
+      },
+      "trackedFiles": 9307
+    },
+    {
+      "rank": 48,
+      "repo": "toeverything/AFFiNE",
+      "sha": "6de1c7336e00f563cd35607ba5f213035ed6bda2",
+      "sizeKiB": 487421,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 87,
+        "script.missing": 1,
+        "heading.missing": 4
+      },
+      "trackedFiles": 10365
+    },
+    {
+      "rank": 49,
+      "repo": "hoppscotch/hoppscotch",
+      "sha": "f690151d3f262c97305f87ddf141c6c39699b21e",
+      "sizeKiB": 101170,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 2525
+    },
+    {
+      "rank": 50,
+      "repo": "colbymchenry/codegraph",
+      "sha": "cde2544c06874cddd4a3d0415bbefb23aff55341",
+      "sizeKiB": 79148,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 1,
+        "script.missing": 3
+      },
+      "trackedFiles": 2476
+    },
+    {
+      "rank": 51,
+      "repo": "coder/code-server",
+      "sha": "89f2357a1bf611f3c3612b842b7b6495a36c1dfb",
+      "sizeKiB": 54865,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 271
+    },
+    {
+      "rank": 52,
+      "repo": "remotion-dev/remotion",
+      "sha": "45d2b69d3123cb001e911eadd35d9623ec3ef23d",
+      "sizeKiB": 4535719,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 5,
+        "script.missing": 37,
+        "heading.missing": 1
+      },
+      "trackedFiles": 15164
+    },
+    {
+      "rank": 53,
+      "repo": "nestjs/nest",
+      "sha": "f4ec6fd9ff3881a2d8cc724b1c99de6be27048d3",
+      "sizeKiB": 496014,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 10
+      },
+      "trackedFiles": 2830
+    },
+    {
+      "rank": 54,
+      "repo": "Fission-AI/OpenSpec",
+      "sha": "051247716d725b5752d00274990cdafc6e5d6322",
+      "sizeKiB": 15456,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 1,
+        "file.link-missing": 7
+      },
+      "trackedFiles": 1496
+    },
+    {
+      "rank": 55,
+      "repo": "Eugeny/tabby",
+      "sha": "4f0654da4b95ed5b68a34abd09e15d268535c82d",
+      "sizeKiB": 98770,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 18,
+        "file.link-missing": 4
+      },
+      "trackedFiles": 920
+    },
+    {
+      "rank": 56,
+      "repo": "strapi/strapi",
+      "sha": "de396317f65d847a50a6e7770184b67595b582c4",
+      "sizeKiB": 878721,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 15,
+        "file.link-missing": 13
+      },
+      "trackedFiles": 7846
+    },
+    {
+      "rank": 57,
+      "repo": "cline/cline",
+      "sha": "e75f316da78292d15add2865b89eec8503f24b55",
+      "sizeKiB": 639539,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 3,
+        "script.missing": 43,
+        "heading.missing": 1
+      },
+      "trackedFiles": 4561
+    },
+    {
+      "rank": 58,
+      "repo": "code-yeongyu/oh-my-openagent",
+      "sha": "1b2d2da687bca6e46c0769e19f65e331be7f1612",
+      "sizeKiB": 941792,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 17147
+    },
+    {
+      "rank": 59,
+      "repo": "apache/echarts",
+      "sha": "0be78660a549db06a1539282430509ba92ab8dfe",
+      "sizeKiB": 274156,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 2197
+    },
+    {
+      "rank": 60,
+      "repo": "meta/docusaurus",
+      "sha": "b8aafafdb7e5fc621926b8f409c928a2931af89b",
+      "sizeKiB": 1757566,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 44,
+        "file.link-missing": 87,
+        "heading.missing": 5
+      },
+      "trackedFiles": 4412
+    },
+    {
+      "rank": 61,
+      "repo": "upstash/context7",
+      "sha": "bd79dd99ee929d0dacd0265d69255c8955529b11",
+      "sizeKiB": 53437,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 2
+      },
+      "trackedFiles": 665
+    },
+    {
+      "rank": 62,
+      "repo": "nocodb/nocodb",
+      "sha": "09c46400ff5e5a1195bc471e117b1f5032cae2a3",
+      "sizeKiB": 1536856,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 5,
+        "file.link-missing": 9
+      },
+      "trackedFiles": 5171
+    },
+    {
+      "rank": 63,
+      "repo": "marktext/marktext",
+      "sha": "95961973c99ecb8ce2a41b6b7b295d7201c6f9b2",
+      "sizeKiB": 94979,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 27
+      },
+      "trackedFiles": 2154
+    },
+    {
+      "rank": 64,
+      "repo": "tashfeenahmed/freellmapi",
+      "sha": "dc8228cd45f498ffe37f20920af480207cc3745e",
+      "sizeKiB": 32035,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 1
+      },
+      "trackedFiles": 1645
+    },
+    {
+      "rank": 65,
+      "repo": "withastro/astro",
+      "sha": "131575e703d4a4b911e569453babbde7529533a9",
+      "sizeKiB": 248168,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 5,
+        "heading.missing": 2,
+        "script.missing": 2
+      },
+      "trackedFiles": 7609
+    },
+    {
+      "rank": 66,
+      "repo": "sansan0/TrendRadar",
+      "sha": "c4dd6063814018585399bcbc3d1a3d06c02bc7aa",
+      "sizeKiB": 36751,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 21
+      },
+      "trackedFiles": 285
+    },
+    {
+      "rank": 67,
+      "repo": "makeplane/plane",
+      "sha": "221acb411d57bb108a92b4c5c4dc672d6bc2d812",
+      "sizeKiB": 221611,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 5288
+    },
+    {
+      "rank": 68,
+      "repo": "ChromeDevTools/chrome-devtools-mcp",
+      "sha": "09ccf1c00bcbe3fa8d4d89fd1313c6cca69bc0e9",
+      "sizeKiB": 15669,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 449
+    },
+    {
+      "rank": 69,
+      "repo": "socketio/socket.io",
+      "sha": "afb901fbb9a0300b0175acc3484ef430f01018c1",
+      "sizeKiB": 34072,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 1,
+        "heading.missing": 1
+      },
+      "trackedFiles": 868
+    },
+    {
+      "rank": 70,
+      "repo": "twentyhq/twenty",
+      "sha": "b83e68bc584ee3931b8da2827bb98a9eb8dd32c6",
+      "sizeKiB": 3846229,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 50166
+    },
+    {
+      "rank": 71,
+      "repo": "reduxjs/redux",
+      "sha": "ce8d8362218b43219437badba5ec23e3cfaa918e",
+      "sizeKiB": 35720,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 7,
+        "script.missing": 2
+      },
+      "trackedFiles": 400
+    },
+    {
+      "rank": 72,
+      "repo": "nuxt/nuxt",
+      "sha": "45e1a5491af26c8ab5c032416b767cba79734857",
+      "sizeKiB": 169242,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 22
+      },
+      "trackedFiles": 3213
+    },
+    {
+      "rank": 73,
+      "repo": "agalwood/Motrix",
+      "sha": "a36e2be126f8d250312080a97c573a3773aa20f6",
+      "sizeKiB": 99421,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 4
+      },
+      "trackedFiles": 3290
+    },
+    {
+      "rank": 74,
+      "repo": "pmndrs/zustand",
+      "sha": "e76346b36c1e29e4de747996748fda3b22cda6d9",
+      "sizeKiB": 8187,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 3,
+        "script.missing": 1
+      },
+      "trackedFiles": 101
+    },
+    {
+      "rank": 75,
+      "repo": "appwrite/appwrite",
+      "sha": "cfc72dd0a3065398486daa48abd2665a162b001a",
+      "sizeKiB": 1297227,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 21223
+    },
+    {
+      "rank": 76,
+      "repo": "laurent22/joplin",
+      "sha": "90c26416da4949c7d7fd4ada9c6018dc3ac9b117",
+      "sizeKiB": 682627,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 8736
+    },
+    {
+      "rank": 77,
+      "repo": "remix-run/react-router",
+      "sha": "954972db6b9c329b705e49d0f178470383a45cdf",
+      "sizeKiB": 49075,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 495,
+        "script.missing": 2
+      },
+      "trackedFiles": 1287
+    },
+    {
+      "rank": 78,
+      "repo": "lyswhut/lx-music-desktop",
+      "sha": "84b463818107c13933505d937519f3554225f537",
+      "sizeKiB": 92476,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 817
+    },
+    {
+      "rank": 79,
+      "repo": "TryGhost/Ghost",
+      "sha": "cb38944f3c1b3599471e7854b1067bd5101d3a12",
+      "sizeKiB": 665523,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 72,
+        "heading.missing": 3
+      },
+      "trackedFiles": 10206
+    },
+    {
+      "rank": 80,
+      "repo": "vuejs/core",
+      "sha": "c38f697f17840716c2ce6cdaba26ed7853b1c1e3",
+      "sizeKiB": 51569,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 2
+      },
+      "trackedFiles": 705
+    },
+    {
+      "rank": 81,
+      "repo": "CherryHQ/cherry-studio",
+      "sha": "d71902faf5edf269d71f5e27ce6b404c44acdea2",
+      "sizeKiB": 1068244,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 18,
+        "script.missing": 14,
+        "file.link-missing": 61
+      },
+      "trackedFiles": 15548
+    },
+    {
+      "rank": 82,
+      "repo": "upscayl/upscayl",
+      "sha": "a00d55fee90e0f9435d5eaa86e76700df8199af8",
+      "sizeKiB": 581005,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 2
+      },
+      "trackedFiles": 283
+    },
+    {
+      "rank": 83,
+      "repo": "expo/expo",
+      "sha": "3da3dcef0f3d9728f2809c393722c2e2cf3d9b89",
+      "sizeKiB": 3671467,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 24753
+    },
+    {
+      "rank": 84,
+      "repo": "KeygraphHQ/shannon",
+      "sha": "ccd96a286f635c6d1d7ccab1e353f7146ed81fc0",
+      "sizeKiB": 95571,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 410
+    },
+    {
+      "rank": 85,
+      "repo": "ionic-team/ionic-framework",
+      "sha": "089e387711664a3a0591e1ea6374e884e407e9af",
+      "sizeKiB": 1954573,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 11,
+        "file.link-missing": 2,
+        "script.missing": 43
+      },
+      "trackedFiles": 10677
+    },
+    {
+      "rank": 86,
+      "repo": "moeru-ai/airi",
+      "sha": "5d6f9a0c65c7afc520624bd0dc3eb1aba8bc9308",
+      "sizeKiB": 653636,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 29,
+        "heading.missing": 3,
+        "script.missing": 13
+      },
+      "trackedFiles": 6809
+    },
+    {
+      "rank": 87,
+      "repo": "tldraw/tldraw",
+      "sha": "4ef85f2787670b6eaaf5e4f94786dac1bac9bd93",
+      "sizeKiB": 1723855,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 52,
+        "script.missing": 11,
+        "file.link-missing": 7
+      },
+      "trackedFiles": 5878
+    },
+    {
+      "rank": 88,
+      "repo": "DefinitelyTyped/DefinitelyTyped",
+      "sha": "2f3e92e95088a5b664c41bdb38593ec883fc2aac",
+      "sizeKiB": 838095,
+      "exitCode": 2,
+      "ruleCounts": {},
+      "trackedFiles": 61954
+    },
+    {
+      "rank": 89,
+      "repo": "chenglou/pretext",
+      "sha": "6ed1edd294698374ab2fb0d3eb36276527084879",
+      "sizeKiB": 101407,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 2
+      },
+      "trackedFiles": 211
+    },
+    {
+      "rank": 90,
+      "repo": "justjavac/wechat-miniapp-radar",
+      "sha": "45c6c43cd97947b09201a05b45a424d65a0ef805",
+      "sizeKiB": 1590,
+      "exitCode": 0,
+      "ruleCounts": {},
+      "trackedFiles": 177
+    },
+    {
+      "rank": 91,
+      "repo": "cypress-io/cypress",
+      "sha": "6445d78857787cf52d9b17461f062fe0ae065c04",
+      "sizeKiB": 623768,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 3,
+        "script.missing": 9
+      },
+      "trackedFiles": 7278
+    },
+    {
+      "rank": 92,
+      "repo": "TanStack/query",
+      "sha": "56db3b870cb63519e3adb17dadbdaeba9bbe2ebb",
+      "sizeKiB": 153582,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 44,
+        "heading.missing": 5
+      },
+      "trackedFiles": 5625
+    },
+    {
+      "rank": 93,
+      "repo": "calcom/cal.diy",
+      "sha": "ae027bb70e694e2d2c44569f398d6cbcee0389b1",
+      "sizeKiB": 1161986,
+      "exitCode": 1,
+      "ruleCounts": {
+        "file.link-missing": 28,
+        "script.missing": 5
+      },
+      "trackedFiles": 7712
+    },
+    {
+      "rank": 94,
+      "repo": "slidevjs/slidev",
+      "sha": "dd05e1d93e4fd1aa23ff68714f25886abac92be2",
+      "sizeKiB": 82482,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 4,
+        "file.link-missing": 41,
+        "heading.missing": 9
+      },
+      "trackedFiles": 809
+    },
+    {
+      "rank": 95,
+      "repo": "abhigyanpatwari/GitNexus",
+      "sha": "63ef5f415539c5be9dd4b43bfcf8d5ed1fc350b7",
+      "sizeKiB": 144405,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 51,
+        "file.link-missing": 8,
+        "heading.missing": 1
+      },
+      "trackedFiles": 11389
+    },
+    {
+      "rank": 96,
+      "repo": "pixijs/pixijs",
+      "sha": "279e1bbe570ed75f24371425715f4ec175f4f69f",
+      "sizeKiB": 138920,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 4
+      },
+      "trackedFiles": 3933
+    },
+    {
+      "rank": 97,
+      "repo": "type-challenges/type-challenges",
+      "sha": "91220864b0cbb84106c3b97e8d116316db2856e7",
+      "sizeKiB": 3328,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 1
+      },
+      "trackedFiles": 1088
+    },
+    {
+      "rank": 98,
+      "repo": "LibreChat-AI/LibreChat",
+      "sha": "0587a819f4e5b535166fdb20699fe8c179679426",
+      "sizeKiB": 353029,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 1,
+        "script.missing": 3
+      },
+      "trackedFiles": 9803
+    },
+    {
+      "rank": 99,
+      "repo": "prisma/orm",
+      "sha": "b157b8791eaa4e47522a6b47451fbdd5284cfe61",
+      "sizeKiB": 340107,
+      "exitCode": 1,
+      "ruleCounts": {
+        "script.missing": 117,
+        "file.link-missing": 177,
+        "heading.missing": 1
+      },
+      "trackedFiles": 15101
+    },
+    {
+      "rank": 100,
+      "repo": "siyuan-note/siyuan",
+      "sha": "b490d02338e40b2e3b48f92120b0db8f63d99c82",
+      "sizeKiB": 887402,
+      "exitCode": 1,
+      "ruleCounts": {
+        "heading.missing": 150
+      },
+      "trackedFiles": 8560
+    }
+  ],
+  "verified": [
+    {
+      "repo": "excalidraw/excalidraw",
+      "source": "https://github.com/excalidraw/excalidraw/blob/a0351b808cc3c41286da8f0f0cc5e746dc7cccca/packages/excalidraw/locales/README.md#L10",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "ant-design/ant-design",
+      "source": "https://github.com/ant-design/ant-design/blob/36eea5f6c8e4f8ecdbf7954affffc59b29d04bd2/.github/CONTRIBUTING.md#L9",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "angular/angular",
+      "source": "https://github.com/angular/angular/blob/5dd2c450a1caaaadb11ccdb9b323b3f152883375/vscode-ng-language-service/syntaxes/README.md#L19",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "upscayl/upscayl",
+      "source": "https://github.com/upscayl/upscayl/blob/a00d55fee90e0f9435d5eaa86e76700df8199af8/docs/Guide.md#L20",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "upstash/context7",
+      "source": "https://github.com/upstash/context7/blob/bd79dd99ee929d0dacd0265d69255c8955529b11/i18n/README.zh-TW.md#L7",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "reduxjs/redux",
+      "source": "https://github.com/reduxjs/redux/blob/ce8d8362218b43219437badba5ec23e3cfaa918e/LICENSE-logo.md#L1",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "moeru-ai/airi",
+      "source": "https://github.com/moeru-ai/airi/blob/5d6f9a0c65c7afc520624bd0dc3eb1aba8bc9308/docs/README.fr.md#L272",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "immich-app/immich",
+      "source": "https://github.com/immich-app/immich/blob/4ffb74c5d41d7fa1929941229b255db7dee31960/docs/docs/features/command-line-interface.md#L164",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "immich-app/immich",
+      "source": "https://github.com/immich-app/immich/blob/4ffb74c5d41d7fa1929941229b255db7dee31960/docs/docs/features/partner-sharing.md#L3",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "paperclipai/paperclip",
+      "source": "https://github.com/paperclipai/paperclip/blob/773f146329d2762a447ac9d3d45fffc0bf016f53/doc/AGENTCOMPANIES_SPEC_INVENTORY.md#L3",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "remotion-dev/remotion",
+      "source": "https://github.com/remotion-dev/remotion/blob/45d2b69d3123cb001e911eadd35d9623ec3ef23d/packages/core/README.md#L97",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "abhigyanpatwari/GitNexus",
+      "source": "https://github.com/abhigyanpatwari/GitNexus/blob/63ef5f415539c5be9dd4b43bfcf8d5ed1fc350b7/docs/languages/python-ingestion-gaps.md#L74",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "Eugeny/tabby",
+      "source": "https://github.com/Eugeny/tabby/blob/4f0654da4b95ed5b68a34abd09e15d268535c82d/README.de-DE.md#L47",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "ChatGPTNextWeb/NextChat",
+      "source": "https://github.com/ChatGPTNextWeb/NextChat/blob/1d3dc331512929a4b1d3e82354e72acce33b5c7a/docs/vercel-es.md#L40",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "Stirling-Tools/Stirling-PDF",
+      "source": "https://github.com/Stirling-Tools/Stirling-PDF/blob/a3d0ee0447054da8affce1ad995a01cfc5b3a5ec/frontend/src/editor/core/tests/convert/README.md#L85",
+      "ruleId": "script.missing"
+    },
+    {
+      "repo": "type-challenges/type-challenges",
+      "source": "https://github.com/type-challenges/type-challenges/blob/91220864b0cbb84106c3b97e8d116316db2856e7/README.pt-BR.md#L50",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "ChatGPTNextWeb/NextChat",
+      "source": "https://github.com/ChatGPTNextWeb/NextChat/blob/1d3dc331512929a4b1d3e82354e72acce33b5c7a/docs/vercel-ko.md#L33",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "moeru-ai/airi",
+      "source": "https://github.com/moeru-ai/airi/blob/5d6f9a0c65c7afc520624bd0dc3eb1aba8bc9308/docs/ai/adr/2026-12-02-platform-owned-authentication.md#L11",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "source": "https://github.com/google-gemini/gemini-cli/blob/2ecf9dce45c43d3277b417a482ec70965cc66203/docs/cli/telemetry.md#L227",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "source": "https://github.com/google-gemini/gemini-cli/blob/2ecf9dce45c43d3277b417a482ec70965cc66203/docs/cli/auto-memory.md#L110",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "pixijs/pixijs",
+      "source": "https://github.com/pixijs/pixijs/blob/279e1bbe570ed75f24371425715f4ec175f4f69f/src/__docs__/migrations/v8.md#L13",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "mermaid-js/mermaid",
+      "source": "https://github.com/mermaid-js/mermaid/blob/37aed1afb1cba9288486adfc4e586b4785714bb1/packages/docs/community/architecture.md#L112",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "koala73/worldmonitor",
+      "source": "https://github.com/koala73/worldmonitor/blob/a33d9659e1a947a4d808d74bb7176d6f430b09b9/docs/Docs_To_Review/DATA_MODEL.md#L1586",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "LibreChat-AI/LibreChat",
+      "source": "https://github.com/LibreChat-AI/LibreChat/blob/0587a819f4e5b535166fdb20699fe8c179679426/.github/CONTRIBUTING.md#L149",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "vuejs/vue",
+      "source": "https://github.com/vuejs/vue/blob/9e88707940088cb1f4cd7dd210c9168a50dc347c/.github/CONTRIBUTING.md#L49",
+      "ruleId": "script.missing"
+    },
+    {
+      "repo": "anomalyco/opencode",
+      "source": "https://github.com/anomalyco/opencode/blob/c542d43e5a345dab54128787c1b1b706686704b4/packages/plugins/figma/skills/figma-use/references/working-with-design-systems/wwds-variables.md#L35",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "google-gemini/gemini-cli",
+      "source": "https://github.com/google-gemini/gemini-cli/blob/2ecf9dce45c43d3277b417a482ec70965cc66203/docs/cli/plan-mode.md#L122",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "paperclipai/paperclip",
+      "source": "https://github.com/paperclipai/paperclip/blob/773f146329d2762a447ac9d3d45fffc0bf016f53/packages/plugins/sdk/README.md#L176",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "Stirling-Tools/Stirling-PDF",
+      "source": "https://github.com/Stirling-Tools/Stirling-PDF/blob/a3d0ee0447054da8affce1ad995a01cfc5b3a5ec/frontend/src/editor/core/tests/convert/README.md#L109",
+      "ruleId": "script.missing"
+    },
+    {
+      "repo": "Eugeny/tabby",
+      "source": "https://github.com/Eugeny/tabby/blob/4f0654da4b95ed5b68a34abd09e15d268535c82d/README.de-DE.md#L46",
+      "ruleId": "heading.missing"
+    },
+    {
+      "repo": "koala73/worldmonitor",
+      "source": "https://github.com/koala73/worldmonitor/blob/a33d9659e1a947a4d808d74bb7176d6f430b09b9/docs/Docs_To_Review/DATA_MODEL.md#L1354",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "mermaid-js/mermaid",
+      "source": "https://github.com/mermaid-js/mermaid/blob/37aed1afb1cba9288486adfc4e586b4785714bb1/packages/docs/community/plugin-makers-guide.md#L367",
+      "ruleId": "file.link-missing"
+    },
+    {
+      "repo": "withastro/astro",
+      "source": "https://github.com/withastro/astro/blob/131575e703d4a4b911e569453babbde7529533a9/.agents/skills/astro-code-review/SKILL.md#L143",
+      "ruleId": "file.link-missing"
+    }
+  ]
+}
