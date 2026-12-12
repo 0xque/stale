@@ -88,22 +88,13 @@ const scriptKind: Readonly<Record<string, ts.ScriptKind>> = {
   jsx: ts.ScriptKind.JSX,
 };
 
-function command(text: string, consoleFence: boolean): ClaimData | undefined {
-  let input = text.trim();
-  if (consoleFence) {
-    if (!input.startsWith("$ ")) return undefined;
-    input = input.slice(2).trim();
-  }
-  if (
-    !/^npm(?:[ \t]+|$)/.test(input) ||
-    !/(?:^|\s)run(?:-script)?(?:\s|$)/.test(input)
-  )
-    return undefined;
+function command(text: string): ClaimData | undefined {
+  const input = text.trim();
+  if (!/^(?:npm|pnpm|yarn|bun)(?:\s|$)/.test(input)) return undefined;
   const unsupported: ClaimData = {
     kind: "unsupported",
     ruleId: "script.missing",
-    reason:
-      "npm example uses unsupported shell syntax, options or a dynamic script.",
+    reason: "Unsupported package command, options or dynamic shell syntax.",
     identity: "npm-run",
   };
   if (/[\n\r$&;|<>*?{}[`\\]/.test(input)) return unsupported;
@@ -121,11 +112,31 @@ function command(text: string, consoleFence: boolean): ClaimData | undefined {
     explicitCwd = prefix;
     start += 2;
   }
-  if (!/^run(?:-script)?$/.test(tokens[start] ?? "")) return unsupported;
-  const script = literal(tokens[start + 1]);
+  const verb = tokens[start] ?? "";
+  if (verb === "exec")
+    return {
+      ...unsupported,
+      reason: "exec resolves binaries, not package scripts.",
+    };
+  const explicit = /^run(?:-script)?$/.test(verb);
+  if (
+    !explicit &&
+    !/^(test|start)$/.test(verb) &&
+    (tokens[0] === "npm" ||
+      !/^(build|dev|lint|preview|serve|typecheck|docs|format|[\w-]+:[\w:-]+)$/.test(
+        verb,
+      ))
+  )
+    return unsupported;
+  if (!explicit && tokens[0] === "bun" && verb === "test")
+    return {
+      ...unsupported,
+      reason: "bun test invokes the built-in test runner.",
+    };
+  const script = explicit ? literal(tokens[start + 1]) : verb;
   if (!script || !/^[A-Za-z0-9_][\w:.-]{0,119}$/.test(script))
     return unsupported;
-  const params = tokens.slice(start + 2);
+  const params = tokens.slice(start + (explicit ? 2 : 1));
   if (params.length && params[0] !== "--") return unsupported;
   if (
     script === "env" ||
@@ -218,15 +229,22 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
       if (target) add({ kind: "file-link", target });
     }
     if (node.type === "inlineCode" && inline) {
-      const data = command(node.value, false);
-      if (data?.kind === "script") add(data);
+      const data = command(node.value);
+      if (data) add(data);
     }
-    if (
-      node.type !== "code" ||
-      !node.lang ||
-      !/^(?:`{3,}|~{3,})/.test(text.slice(from.offset))
-    )
-      return;
+    if (node.type !== "code") return;
+    const skip = (reason: string, span = block) =>
+      add(
+        {
+          kind: "unsupported",
+          ruleId: "script.missing",
+          identity: "shell",
+          reason,
+        },
+        span,
+      );
+    if (!node.lang || !/^(?:`{3,}|~{3,})/.test(text.slice(from.offset)))
+      return skip("Unlabelled or indented code block.");
     const lines = node.value.split("\n");
     let cursor = 0;
     const mapping = new Map<number, number>();
@@ -258,36 +276,77 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
     };
     if (shell.test(node.lang)) {
       if (
-        /\\\s*\n|(?:^|[^<])<<|(?:&&|\|\||\|)[ \t]*\n|\b(?:then|fi|done)\s*(?:\n|$)|(?:^|\n)[ \t]*(?:\$[ \t]+)?(?:cd|pushd|popd|source|alias|function)\b/m.test(
+        /\\\s*\n|<<|(?:&&|\|\||\|)[ \t]*\n|\b(?:then|fi|done)\s*(?:\n|$)/.test(
           node.value,
         )
-      ) {
-        if (/\bnpm[ \t]+[^\n]*\brun(?:-script)?\b/.test(node.value)) {
-          add({
-            kind: "unsupported",
-            ruleId: "script.missing",
-            reason: "Shell block has unsupported multiline control syntax.",
-            identity: "npm-run",
-          });
-        }
-        return;
-      }
+      )
+        return skip("Shell block has unsupported multiline control syntax.");
       let start = 0;
+      let clone: string | undefined;
+      let root = false;
       for (const line of lines) {
-        const data = command(line, node.lang.toLowerCase() === "console");
-        if (data)
-          add(
-            data,
-            snippetSpan(
-              start + line.length - line.trimStart().length,
-              start + line.trimEnd().length,
-            ),
-          );
+        const offset = start;
         start += line.length + 1;
+        if (!line.trim() || line.trimStart().startsWith("#")) continue;
+        const prompt = /^\s*\$\s+/.exec(line)?.[0] ?? "";
+        if (node.lang.toLowerCase() === "console" && !prompt) {
+          skip(
+            "Console line lacks a command prompt.",
+            snippetSpan(offset, offset + line.length),
+          );
+          continue;
+        }
+        let cursor = offset + prompt.length;
+        for (const part of line.slice(prompt.length).split("&&")) {
+          const input = part.trim();
+          const span = snippetSpan(
+            cursor + part.length - part.trimStart().length,
+            cursor + part.trimEnd().length,
+          );
+          cursor += part.length + 2;
+          const previous = clone;
+          clone = undefined;
+          if (
+            previous &&
+            (input === "cd " + previous || input === "cd ./" + previous)
+          ) {
+            root = true;
+            continue;
+          }
+          if (
+            /(?:^|[;|&(\s])(?:cd|pushd|popd|source|alias|function)\b/.test(
+              input,
+            )
+          )
+            return skip(
+              "Shell block changes directory or context ambiguously.",
+            );
+          clone = /^git clone\s+[^\s]+[/:]([\w.-]+?)(?:\.git)?\/?$/.exec(
+            input,
+          )?.[1];
+          const data = command(input);
+          if (data)
+            add(
+              root && data.kind === "script" && !data.explicitCwd
+                ? { ...data, explicitCwd: "." }
+                : data,
+              span,
+            );
+          else
+            skip(
+              clone
+                ? "Clone destination inferred only."
+                : "Unsupported shell command.",
+              span,
+            );
+        }
       }
+      return;
     }
     const kind = scriptKind[node.lang.toLowerCase()];
-    if (kind === undefined) return;
+    if (typeof kind !== "number")
+      return skip("Unsupported code block language.");
+    const before = claims.length;
     const virtual = ts.createSourceFile(
       "snippet",
       node.value,
@@ -367,6 +426,13 @@ export function extract(path: string, text: string, inline: boolean): Claim[] {
         });
       }
     }
+    if (before === claims.length)
+      add({
+        kind: "unsupported",
+        ruleId: "api.export-removed",
+        identity: "no-import",
+        reason: "No supported static imports in code block.",
+      });
   });
   return claims;
 }

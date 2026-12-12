@@ -734,3 +734,40 @@ test("uses bounded Git plumbing with odd paths, sparse entries and conflicting i
   expect(json(root, "check", "--staged", "--fail-on", "none").exitCode).toBe(2);
   expect(json(root, "scan", "--ref", base).exitCode).toBe(1);
 });
+
+test("checks literal scripts and cloned root without executing commands", () => {
+  const root = fresh();
+  init(root);
+  write(
+    root,
+    "package.json",
+    JSON.stringify({
+      scripts: {
+        build: "exit 9",
+        test: "exit 9",
+        start: "exit 9",
+        lint: "",
+        dev: "",
+      },
+    }),
+  );
+  write(
+    root,
+    "README.md",
+    "```sh\nnpm test\nnpm start\nyarn lint\nbun run dev\ngit clone https://example.invalid/demo.git && cd demo && pnpm build\nnpm exec tool\n```",
+  );
+  commit(root, "scripts");
+  write(root, "package.json", "{}");
+  const report = json(root, "check");
+  expect(report.exitCode).toBe(1);
+  expect(
+    report.findings.filter((f) => f.lifecycle === "regression"),
+  ).toHaveLength(5);
+  expect(cli(root, "check", "--verbose").stdout).toContain(
+    "exec resolves binaries",
+  );
+  write(root, "README.md", "```sh\ncd nonexistent\nnpm test\n```");
+  const result = cli(root, "check", "--verbose");
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("changes directory");
+});
