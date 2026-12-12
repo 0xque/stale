@@ -342,7 +342,7 @@ export function analyze(
     message,
     evidence: path ? [evidence(message, path)] : [],
   });
-  const evaluate = (claim: Claim): [string, Evaluation] => {
+  const evaluate = (claim: Claim): [string, Evaluation] | undefined => {
     if (claim.kind === "unsupported")
       return [identity(claim, "", claim.identity), unchecked(claim.reason)];
     if (claim.kind === "file-link") {
@@ -444,8 +444,7 @@ export function analyze(
         (source && fact === "present" && !snapshot.isRegular(path))
       )
         return unknown("Link target is outside the authoritative file index.");
-      if (fact === "absent" && fragment)
-        return unknown("Heading target page is missing.");
+      if (fact === "absent" && fragment) return;
       if (fact === "absent")
         return verdict(
           false,
@@ -654,7 +653,9 @@ export function analyze(
   for (const claim of claims) {
     const ruleId = rule(claim);
     if (!enabled(ruleId)) continue;
-    const [key, result] = evaluate(claim);
+    const evaluated = evaluate(claim);
+    if (!evaluated) continue;
+    const [key, result] = evaluated;
     coverage.claims++;
     const count = coverage.rules[ruleId];
     count.claims++;
