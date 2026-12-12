@@ -8,7 +8,7 @@ import {
   type Finding,
 } from "./engine.js";
 
-export const version = "0.2.0";
+export const version = "0.2.1";
 export type FailOn = "confirmed" | "review" | "none";
 export type Format = "text" | "json" | "github";
 export type Report = {
