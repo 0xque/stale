@@ -34,13 +34,14 @@ function installed(args, expected) {
 }
 
 try {
-  const [pack] = JSON.parse(
+  const packed = JSON.parse(
     run(
       process.execPath,
       [npm, "pack", "--ignore-scripts", "--json", "--pack-destination", temp],
       source,
     ),
   );
+  const [pack] = Object.values(packed);
   const paths = new Set(pack.files.map(({ path }) => path));
   for (const required of [
     "package.json",
