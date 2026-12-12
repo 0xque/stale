@@ -216,10 +216,12 @@ export function parsePolicy(raw: string | undefined, origin: string) {
   return {
     origin,
     docs: (path: string) =>
-      (/\.mdx?$/i.test(path) ||
+      /(?:^|\/)(?:AGENTS|CLAUDE)\.md$/.test(path) ||
+      path === ".github/copilot-instructions.md" ||
+      ((/\.mdx?$/i.test(path) ||
         /^(?:docs|mint|_?meta)\.json$/.test(posix.basename(path))) &&
-      include(path) &&
-      !exclude(path),
+        include(path) &&
+        !exclude(path)),
     inline: config.docs?.inline ?? true,
     rules: config.rules ?? {},
     entrypoints: config.entrypoints ?? [],

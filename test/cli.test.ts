@@ -900,3 +900,56 @@ test("discovers nested docs, respects ignore policy and leaves old drift alone",
     summary: { existing: 4 },
   });
 });
+
+test("instruction files keep full coverage with custom documentation filters", () => {
+  const root = fresh();
+  init(root);
+  write(
+    root,
+    ".stale.jsonc",
+    JSON.stringify({
+      schemaVersion: 1,
+      docs: { include: ["manual/**"], ignore: ["**/*.md"] },
+    }),
+  );
+  write(
+    root,
+    "package.json",
+    '{"name":"demo","exports":"./src/index.ts","scripts":{"build":"exit 1"}}',
+  );
+  write(root, "src/index.ts", "export const api=1");
+  write(root, "src/old.ts", "export {}");
+  write(root, "gone.md", "text");
+  for (const path of [
+    "AGENTS.md",
+    "nested/CLAUDE.md",
+    ".github/copilot-instructions.md",
+  ])
+    write(
+      root,
+      path,
+      "# Run\n\n[run](#run) [gone](" +
+        (path.includes("/") ? "../" : "") +
+        "gone.md)\n\n`pnpm build` and `src/old.ts`\n\n```ts\nimport { api } from 'demo'\n```",
+    );
+  commit(root, "instructions");
+  rmSync(join(root, "gone.md"));
+  rmSync(join(root, "src/old.ts"));
+  write(root, "package.json", '{"name":"demo","exports":"./src/index.ts"}');
+  write(root, "src/index.ts", "export const other=1");
+  const report = json(root, "check");
+  expect(report.exitCode).toBe(1);
+  expect(report.coverage.documents).toBe(3);
+  expect(report.coverage.rules["heading.missing"].valid).toBe(3);
+  for (const id of [
+    "file.link-missing",
+    "script.missing",
+    "file.path-removed",
+    "api.export-removed",
+  ])
+    expect(
+      report.findings.filter(
+        (f) => f.ruleId === id && f.lifecycle === "regression",
+      ),
+    ).toHaveLength(3);
+});
