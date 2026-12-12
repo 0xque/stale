@@ -67,27 +67,39 @@ test("styles interactive help and findings while preserving plain and machine ou
       {
         cwd: root,
         encoding: "utf8",
-        env: { ...process.env, NO_COLOR: undefined, FORCE_COLOR: "1", ...env },
+        env: {
+          ...process.env,
+          TERM: "xterm",
+          NO_COLOR: undefined,
+          FORCE_COLOR: "1",
+          ...env,
+        },
         timeout: 15_000,
       },
     );
   };
   const plain = [
-    "README.md:1:1  error  file.link-missing  [current]",
-    "  Local link target missing.md is missing.",
-    "  After:  missing.md — local target absent",
-    "  Fix: Update the link or restore its target.",
+    "1 confirmed",
+    "1 document  ·  1 claim",
     "",
-    "1 confirmed | 0 review | 0 existing | 0 unchecked",
+    "README.md:1:1",
+    "ERROR  file.link-missing",
+    "  Local link target missing.md is missing.",
+    "  Fix  Update the link or restore its target.",
     "",
   ].join("\n");
   const piped = run(0, {}, "scan");
   expect(piped.status).toBe(1);
   expect(piped.stdout).toBe(plain);
+  const mono = run(80, {}, "scan", "--no-color").stdout;
+  expect(mono).toContain("╭─ stale scan ");
+  expect(mono).toBe(stripVTControlCharacters(mono));
   expect(run(80, { NO_COLOR: "", FORCE_COLOR: undefined }, "scan").stdout).toBe(
-    plain,
+    mono,
   );
-  expect(run(80, {}, "scan", "--no-color").stdout).toBe(plain);
+  expect(run(0, {}, "scan", "--verbose").stdout).toContain(
+    "After   missing.md",
+  );
   const machine = run(80, { NO_COLOR: undefined }, "scan", "--format", "json");
   expect(machine.status).toBe(1);
   expect(machine.stdout).toBe(stripVTControlCharacters(machine.stdout));
@@ -113,8 +125,8 @@ test("styles interactive help and findings while preserving plain and machine ou
   const stripped = stripVTControlCharacters(styled.stdout);
   expect(styled.status).toBe(1);
   expect(styled.stdout).not.toBe(stripped);
-  expect(stripped).toContain("ERROR  file.link-missing · current");
-  expect(stripped).toContain("Source  README.md:1:1");
+  expect(stripped).toContain("ERROR  file.link-missing");
+  expect(stripped).toContain("README.md:1:1");
   expect(stripped.split("\n").every((line) => line.length <= 42)).toBe(true);
 });
 

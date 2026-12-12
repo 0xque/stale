@@ -1,10 +1,9 @@
 import { emitKeypressEvents, type Key } from "node:readline";
 import { styleText } from "node:util";
 import type { Evidence, Finding } from "./engine.js";
-import { sanitizeReport, type Report } from "./report.js";
+import { overview, type Paint, sanitizeReport, type Report } from "./report.js";
 
-type Tone = "bold" | "dim" | "magenta";
-type Paint = (tone: Tone, text: string) => string;
+type Tone = Parameters<Paint>[0];
 const screenOn = "\x1b[?1049h\x1b[?25l";
 const screenOff = "\x1b[?25h\x1b[?1049l";
 const segmenter = new Intl.Segmenter();
@@ -120,7 +119,7 @@ function list(
   return findings.slice(start, start + capacity).flatMap((finding, index) => {
     const active = start + index === selected;
     const path = fit((active ? "> " : "  ") + location(finding), width, wide);
-    const title = active ? paint("magenta", path) : path;
+    const title = active ? paint("cyan", path) : path;
     if (!wide) return [title];
     return [
       title,
@@ -140,6 +139,7 @@ function frame(
   width: number,
   rows: number,
   paint: Paint,
+  showUnchecked: boolean,
 ) {
   if (width < 26 || rows < 13) {
     return {
@@ -152,32 +152,26 @@ function frame(
     };
   }
 
-  const counts =
-    report.summary.newConfirmed +
-    (report.mode === "check" ? " new confirmed" : " confirmed") +
-    "  |  " +
-    report.summary.review +
-    " review  |  " +
-    report.summary.existing +
-    " existing  |  " +
-    report.coverage.unchecked +
-    " unchecked";
-  const header = [
-    paint("bold", "stale") + paint("dim", "  /  " + report.mode + " findings"),
-    ...wrap(counts, width).map((line) => paint("dim", line)),
-    paint("dim", "-".repeat(width)),
-  ];
+  const header = overview(report, width, paint);
   if (report.policy.ignoredHeadChanges)
     header.push(paint("dim", fit("Head policy changes ignored.", width)));
-  const footer =
-    width < 64
-      ? [
-          width < 33
-            ? "Up/Down  PgUp/PgDn"
-            : "Up/Down select  PgUp/PgDn scroll",
-          "r reset  q quit",
-        ]
-      : ["Up/Down select   PgUp/PgDn scroll evidence   r reset   q quit"];
+  const key = (name: string, action: string) =>
+    paint("cyan", name) + " " + paint("dim", action);
+  const footer = [
+    [
+      findings.length && key("↑↓", width < 45 ? "move" : "select"),
+      findings.length && width >= 72 && key("PgUp/Dn", "scroll"),
+      report.coverage.unchecked &&
+        key(
+          "u",
+          width < 45 ? "all" : showUnchecked ? "hide unchecked" : "unchecked",
+        ),
+      findings.length && width >= 72 && key("r", "reset"),
+      key("q", "quit"),
+    ]
+      .filter(Boolean)
+      .join("   "),
+  ];
   const bodyHeight = Math.max(2, rows - header.length - footer.length - 1);
   const finding = findings[selection.index];
   const body: string[] = [];
@@ -218,7 +212,7 @@ function frame(
           : "",
       );
     if (wide) {
-      const divider = paint("dim", " | ");
+      const divider = paint("dim", " │ ");
       body.push(
         paint("bold", fit("Findings  " + progress, left, true)) +
           divider +
@@ -239,12 +233,37 @@ function frame(
       );
     }
   } else {
-    const empty = report.coverage.claims
-      ? "No findings to show."
-      : "No supported claims were found.";
-    body.push(...wrap(empty, width).map((line) => paint("bold", line)));
-    if (report.coverage.unchecked) {
-      body.push(...wrap("Run with --verbose to see unchecked claims.", width));
+    if (!report.coverage.claims)
+      body.push(...wrap("No supported claims were found.", width));
+    if (report.coverage.unchecked)
+      body.push(...wrap("Press u to inspect unchecked claims.", width));
+    if (report.summary.existing)
+      body.push(
+        ...wrap("Use --include-existing to see existing findings.", width),
+      );
+    if (report.coverage.claims && width >= 52) {
+      const rules = Object.entries(report.coverage.rules).filter(
+        ([, rule]) => rule.claims,
+      );
+      const barWidth = Math.min(36, width - 43);
+      body.push(
+        "",
+        paint("bold", "Coverage by rule") +
+          " ".repeat(barWidth + 8) +
+          paint("dim", "Checked / total"),
+      );
+      for (const [name, rule] of rules) {
+        const checked = rule.claims - rule.unchecked;
+        const filled = Math.round((checked * barWidth) / rule.claims);
+        body.push(
+          name.padEnd(22) +
+            paint("cyan", "━".repeat(filled)) +
+            paint("dim", "─".repeat(barWidth - filled)) +
+            "  " +
+            String(checked).padStart(7) +
+            paint("dim", " / " + rule.claims),
+        );
+      }
     }
   }
   while (body.length < bodyHeight) body.push("");
@@ -252,8 +271,8 @@ function frame(
     lines: [
       ...header,
       ...body.slice(0, bodyHeight),
-      paint("dim", "-".repeat(width)),
-      ...footer.map((line) => paint("dim", fit(line, width))),
+      paint("dim", "─".repeat(width)),
+      ...footer,
     ].slice(0, rows),
     page,
     maxScroll,
@@ -266,17 +285,27 @@ export async function viewFindings(
   color: boolean,
 ) {
   const report = sanitizeReport(raw);
-  const findings = report.findings.filter(
-    (finding) => verbose || finding.classification !== "unchecked",
+  const issues = report.findings.filter(
+    (f) => f.classification !== "unchecked",
   );
+  const all = [
+    ...issues,
+    ...report.findings.filter((f) => f.classification === "unchecked"),
+  ];
+  let showUnchecked = verbose;
+  let findings = showUnchecked ? all : issues;
   const input = process.stdin;
   const output = process.stdout;
   const wasRaw = input.isRaw;
   const paint: Paint = color
     ? (tone, text) =>
-        styleText(tone === "magenta" ? ["bold", tone] : tone, text, {
-          validateStream: false,
-        })
+        styleText(
+          tone === "magenta" || tone === "cyan" ? ["bold", tone] : tone,
+          text,
+          {
+            validateStream: false,
+          },
+        )
     : (_tone, text) => text;
   const selection = { index: 0, scroll: 0 };
   let page = 1;
@@ -331,6 +360,7 @@ export async function viewFindings(
             Math.max(1, (output.columns || 80) - 1),
             output.rows || 24,
             paint,
+            showUnchecked,
           );
           page = view.page;
           maxScroll = view.maxScroll;
@@ -352,6 +382,14 @@ export async function viewFindings(
           (key.ctrl && key.name === "c")
         ) {
           finish();
+          return;
+        }
+        if (key.name === "u") {
+          showUnchecked = !showUnchecked;
+          findings = showUnchecked ? all : issues;
+          selection.index = clamp(selection.index, findings.length - 1);
+          selection.scroll = 0;
+          redraw();
           return;
         }
         const last = findings.length - 1;

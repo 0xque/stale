@@ -127,6 +127,76 @@ function summary(report: Report) {
   );
 }
 
+export type Paint = (
+  tone: "cyan" | "green" | "yellow" | "bold" | "dim" | "magenta",
+  text: string,
+) => string;
+
+function highlights(report: Report) {
+  const { documents, claims, unchecked, skippedDocuments } = report.coverage;
+  const { newConfirmed, review, existing, suppressed } = report.summary;
+  const count = (n: number, unit: string) =>
+    n + " " + unit + (n === 1 ? "" : "s");
+  const result =
+    [
+      newConfirmed &&
+        newConfirmed +
+          (report.mode === "check" ? " new confirmed" : " confirmed"),
+      review && review + " for review",
+      existing && existing + " existing",
+      suppressed && suppressed + " suppressed",
+    ]
+      .filter(Boolean)
+      .join("  ·  ") ||
+    (!claims
+      ? "No supported claims"
+      : unchecked === claims
+        ? "All claims unchecked"
+        : "No issues found");
+  const stats = [
+    count(documents, "document"),
+    count(claims, "claim"),
+    unchecked && unchecked + " unchecked",
+    skippedDocuments && skippedDocuments + " skipped",
+  ]
+    .filter(Boolean)
+    .join("  ·  ");
+  return {
+    result,
+    stats,
+    tone: report.exitCode
+      ? "magenta"
+      : newConfirmed || review || existing || !claims || unchecked === claims
+        ? "yellow"
+        : "green",
+  } as const;
+}
+export function overview(report: Report, width: number, paint: Paint) {
+  const { result, stats, tone } = highlights(report);
+  const title = " stale " + report.mode + " ";
+  const edge = (s: string) => paint("dim", s);
+  const row = (s: string, tone: Parameters<Paint>[0]) =>
+    edge("│ ") + paint(tone, s.padEnd(width - 4)) + edge(" │");
+  const lines = (s: string, tone: Parameters<Paint>[0]) => {
+    const rows: string[] = [];
+    for (const part of s.split("  ·  ")) {
+      const last = rows.at(-1);
+      if (last && last.length + 5 + part.length <= width - 4)
+        rows[rows.length - 1] = last + "  ·  " + part;
+      else rows.push(part);
+    }
+    return rows.map((line) => row(line, tone));
+  };
+  return [
+    edge("╭─") +
+      paint("cyan", title) +
+      edge("─".repeat(width - title.length - 3) + "╮"),
+    ...lines(result, tone),
+    ...lines(stats, "dim"),
+    edge("╰" + "─".repeat(width - 2) + "╯"),
+  ];
+}
+
 export function output(
   raw: Report,
   format: Format,
@@ -185,92 +255,85 @@ export function output(
     }
     return;
   }
+  const paint: Paint = terminal
+    ? (tone, text) => styleText(tone, text)
+    : (_, text) => text;
+  const panel =
+    process.stdout.isTTY &&
+    process.env.TERM !== "dumb" &&
+    (process.stdout.columns || 80) >= 26;
+  const columns = Math.min(88, process.stdout.columns || 80);
+  if (report.complete) {
+    const { result, stats } = highlights(report);
+    const lines = panel ? overview(report, columns, paint) : [result, stats];
+    process.stdout.write(lines.join("\n") + "\n");
+  }
   const wrap = new Help();
   wrap.minWidthToWrap = 1;
-  const wrapped = (value: string, indent: number) =>
-    wrap
-      .boxWrap(value, (width ?? 80) - indent)
-      .replaceAll("\n", "\n" + " ".repeat(indent));
-  const field = (label: string, value: string) =>
-    "  " + styleText("dim", label.padEnd(8)) + wrapped(value, 10);
-  const describe = (item: Evidence) =>
-    (item.path ? item.path + (item.line ? ":" + item.line : "") + " — " : "") +
-    item.detail;
+  const wrapped = (s: string, indent: number) =>
+    !panel
+      ? s
+      : wrap
+          .boxWrap(s, columns - indent)
+          .replaceAll("\n", "\n" + " ".repeat(indent));
+  const skipped = new Map<string, number>();
   for (const finding of report.findings) {
-    if (finding.classification === "unchecked" && !verbose) continue;
-    const { span } = finding.claim;
-    const status =
-      finding.classification === "unchecked" ? "unchecked" : finding.severity;
-    const location = span.path + ":" + span.startLine + ":" + span.startColumn;
-    if (terminal) {
-      const label = styleText(
-        status === "error" ? ["bold", "magenta"] : "bold",
-        status.toUpperCase(),
-      );
-      const lines = [
-        label +
-          "  " +
-          styleText("dim", finding.ruleId + " · " + finding.lifecycle),
-        styleText("bold", "  " + wrapped(finding.message, 2)),
-        field("Source", location),
-        ...(finding.before ?? []).map((item) =>
-          field("Before", describe(item)),
-        ),
-        ...finding.after.map((item) => field("After", describe(item))),
-        ...(finding.fix ? [field("Fix", finding.fix)] : []),
-      ];
-      process.stdout.write(lines.join("\n") + "\n\n");
+    if (finding.classification === "unchecked") {
+      if (verbose)
+        skipped.set(finding.message, (skipped.get(finding.message) ?? 0) + 1);
       continue;
     }
+    const { span } = finding.claim;
+    const location = span.path + ":" + span.startLine + ":" + span.startColumn;
+    const tag = finding.severity.toUpperCase();
+    const meta =
+      finding.ruleId +
+      (finding.lifecycle === "current" ? "" : " · " + finding.lifecycle);
     const lines = [
-      location +
+      paint("bold", wrapped(location, 0)),
+      paint(finding.severity === "error" ? "magenta" : "yellow", tag) +
         "  " +
-        status +
-        "  " +
-        finding.ruleId +
-        "  [" +
-        finding.lifecycle +
-        "]",
-      "  " + finding.message,
-      ...(finding.before ?? []).map((item) => "  Before: " + describe(item)),
-      ...finding.after.map((item) => "  After:  " + describe(item)),
-      ...(finding.fix ? ["  Fix: " + finding.fix] : []),
+        paint("dim", wrapped(meta, tag.length + 2)),
+      "  " + wrapped(finding.message, 2),
     ];
-    process.stdout.write(lines.join("\n") + "\n\n");
+    if (finding.fix)
+      lines.push("  " + paint("cyan", "Fix") + "  " + wrapped(finding.fix, 7));
+    if (verbose) {
+      const evidence = (label: string, items: Evidence[]) => {
+        for (const item of items) {
+          const path = item.path
+            ? item.path + (item.line ? ":" + item.line : "") + " — "
+            : "";
+          lines.push(
+            paint(
+              "dim",
+              "  " + label.padEnd(8) + wrapped(path + item.detail, 10),
+            ),
+          );
+        }
+      };
+      evidence("Before", finding.before ?? []);
+      evidence("After", finding.after);
+    }
+    process.stdout.write("\n" + lines.join("\n") + "\n");
   }
   if (report.policy.ignoredHeadChanges)
     process.stdout.write("Policy changes in the head snapshot were ignored.\n");
   if (!report.complete) {
-    const message = "Analysis incomplete (exit 2).";
-    process.stdout.write(
-      (terminal ? styleText("bold", message) : message) + "\n",
-    );
+    process.stdout.write(paint("bold", "Analysis incomplete (exit 2).") + "\n");
     return;
   }
-  if (!report.coverage.claims)
-    process.stdout.write("No supported claims were found.\n");
-  const counts = summary(report);
-  if (terminal) {
-    const parts = counts.split(" | ");
-    const separator = "  ·  ";
-    const line = parts.join(separator);
-    const compact = [parts.slice(0, 2), parts.slice(2)]
-      .map((row) => row.join(separator))
-      .join("\n");
-    process.stdout.write(
-      styleText(
-        "bold",
-        wrap.boxWrap(line.length <= width ? line : compact, width),
-      ) + "\n",
-    );
-  } else process.stdout.write(counts + "\n");
+  if (skipped.size) {
+    process.stdout.write("\n" + paint("bold", "Unchecked") + "\n");
+    for (const [reason, n] of [...skipped].sort((a, b) => b[1] - a[1])) {
+      const prefix = "  " + String(n).padStart(3) + "  ";
+      process.stdout.write(
+        paint("yellow", prefix) + wrapped(reason, prefix.length) + "\n",
+      );
+    }
+  }
   if (verbose)
     process.stdout.write(
-      report.coverage.documents +
-        " documents | " +
-        report.coverage.claims +
-        " claims | " +
-        (report.elapsedMs ?? 0) +
-        " ms\n",
+      paint("dim", "Completed in " + (report.elapsedMs ?? 0) + " ms") + "\n",
     );
 }

@@ -72,7 +72,7 @@ test("browses, resizes, scrolls, and resets a monochrome viewer before restoring
   const view = launch(root, "scan", "--interactive", "--no-color");
   try {
     await view.wait("Findings  1 / 2");
-    expect(view.screen()).toContain(" | Evidence");
+    expect(view.screen()).toContain(" │ Evidence");
     expect(view.screen()).toContain("> a.md:1:1");
     view.stdin.write("\x1b[B");
     await view.wait("Findings  2 / 2");
@@ -80,7 +80,7 @@ test("browses, resizes, scrolls, and resets a monochrome viewer before restoring
       "Local link target two-missing.md is missing.",
     );
     view.child.send({ columns: 44, rows: 15 });
-    await vi.waitFor(() => expect(view.screen()).not.toContain(" | Evidence"), {
+    await vi.waitFor(() => expect(view.screen()).not.toContain(" │ Evidence"), {
       timeout: 15_000,
     });
     expect(view.screen()).toContain("> b.md:1:1");
@@ -142,4 +142,21 @@ test("rejects interactive requests in pipes and machine formats without changing
     exitCode: 2,
     diagnostics: [{ message: "--interactive requires --format text." }],
   });
+});
+
+test("toggles unchecked claims without restarting the scan", async () => {
+  const root = fresh();
+  write(root, "README.md", "```sh\necho hello\n```\n");
+  const view = launch(root, "scan", "--interactive");
+  try {
+    await view.wait("Press u");
+    view.stdin.write("u");
+    await view.wait("UNCHECKED");
+    view.stdin.write("u");
+    await view.wait("Press u");
+    view.stdin.write("q");
+    expect((await view.closed)[0]).toBe(0);
+  } finally {
+    view.child.kill();
+  }
 });

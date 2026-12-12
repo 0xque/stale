@@ -12,7 +12,7 @@
 
 `--head`, `--direct`, and `--policy-ref` require `--base`. `--staged` is exclusive with commit flags. Use `--root PATH` to select an analysis directory. Inside a Git repository Stale resolves that directory to the worktree root, and report paths are Git-relative.
 
-`--format text|json|github` selects the reporter. Repeat `--rule ID` to limit analysis to selected rules. `--verbose` includes unchecked reasons, coverage totals, and timing. `--no-color` disables colors. Colors also require a terminal and an unset `NO_COLOR` variable.
+`--format text|json|github` selects the reporter. Repeat `--rule ID` to limit analysis to selected rules. The text summary shows coverage and omits empty finding categories. `--verbose` adds before and after evidence, groups unchecked claims by reason, and reports elapsed time. `--no-color` disables colors. Colors also require a terminal and an unset `NO_COLOR` variable.
 
 `--fail-on confirmed` gates confirmed errors, the default. `--fail-on review` gates confirmed warnings and review findings as well. `--fail-on none` preserves exit 2 for operational errors. `--include-existing` displays existing findings. `--gate-existing` includes them in the gate. Unknown lifecycle assignments are review findings, for example when an added duplicate cannot be matched to a particular previous occurrence.
 
@@ -20,7 +20,7 @@ Exit codes are 0 for a completed run with no gating findings, 1 for a completed 
 
 ## Browse findings
 
-Run `stale scan --interactive` or `stale check --staged --interactive` from a terminal to browse findings and their evidence. Use Up/Down or `k`/`j` to select a finding, Page Up/Down to scroll its evidence, Home/End to jump to the first or last finding, and `r` to reset the view. Press `q`, Esc, or Ctrl+C to close the viewer and return the report's exit code.
+Run `stale scan --interactive` or `stale check --staged --interactive` from a terminal to browse findings and their evidence. Use Up/Down or `k`/`j` to select a finding, Page Up/Down to scroll its evidence, Home/End to jump to the first or last finding, `u` to show or hide unchecked claims, and `r` to reset the view. Press `q`, Esc, or Ctrl+C to close the viewer and return the report's exit code.
 
 The viewer requires text format and a terminal for both input and output. Use `--verbose` to include unchecked findings and `--no-color` or `NO_COLOR` for monochrome output. Operational errors print in the terminal as usual.
 
