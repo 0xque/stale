@@ -1,3 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#E24C2A">
-  <path d="M2 9 16 2l14 7-14 7L2 9Zm0 7 4.5-2.25L16 18.5l9.5-4.75L30 16l-14 7L2 16Zm0 7 4.5-2.25L16 25.5l9.5-4.75L30 23l-14 7L2 23Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .fg { fill: #191916; }
+    @media (prefers-color-scheme: dark) {
+      .fg { fill: #f6f3ec; }
+    }
+  </style>
+  <rect class="fg" x="4" y="6" width="16" height="4" rx="1.5" opacity="0.32"/>
+  <rect x="4" y="14" width="24" height="4" rx="1.5" fill="#d64526"/>
+  <rect class="fg" x="4" y="22" width="14" height="4" rx="1.5" opacity="0.92"/>
+  <circle cx="24" cy="24" r="3" fill="#d64526"/>
 </svg>

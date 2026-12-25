@@ -4,11 +4,9 @@ import {
   useEffect,
   useRef,
   useState,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { flushSync } from "react-dom";
 
 export const SNAP_SPRING = {
   type: "spring" as const,
@@ -18,7 +16,7 @@ export const SNAP_SPRING = {
 };
 
 export const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-export const TAP = { scale: 0.96 };
+export const TAP = { scale: 0.97 };
 
 export function Icon({
   name,
@@ -41,9 +39,34 @@ export function Icon({
   );
 }
 
+export function BrandMark({ size = 24 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="brand-mark"
+    >
+      <rect
+        x="4"
+        y="6"
+        width="16"
+        height="4"
+        rx="1.5"
+        fill="currentColor"
+        opacity="0.32"
+      />
+      <rect x="4" y="14" width="24" height="4" rx="1.5" fill="var(--spot)" />
+      <rect x="4" y="22" width="14" height="4" rx="1.5" fill="currentColor" />
+      <circle cx="24" cy="24" r="3" fill="var(--spot)" />
+    </svg>
+  );
+}
+
 export function ThemeButton() {
   const [theme, setTheme] = useState<"light" | "dark">();
-  const [pulse, setPulse] = useState(0);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     function update() {
@@ -70,76 +93,29 @@ export function ThemeButton() {
   }, [theme]);
   const next = theme === "light" ? "dark" : "light";
   const label = theme ? "Switch to " + next + " theme" : "Switch theme";
-  function switchTheme(event: MouseEvent<HTMLButtonElement>) {
-    const apply = () => {
-      document.documentElement.dataset.theme = next;
-      setTheme(next);
-      setPulse((n) => n + 1);
-    };
-    try {
-      localStorage.setItem("stale-theme", next);
-    } catch {
-      /* The choice still applies to this page. */
-    }
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const vt = (
-      document as Document & {
-        startViewTransition?: (cb: () => void) => { ready: Promise<void> };
-      }
-    ).startViewTransition;
-    if (!vt || reduced) {
-      apply();
-      return;
-    }
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = rect.left + rect.width / 2;
-    const y = rect.top + rect.height / 2;
-    const radius = Math.hypot(
-      Math.max(x, innerWidth - x),
-      Math.max(y, innerHeight - y),
-    );
-    const transition = vt.call(document, () => flushSync(apply));
-    transition.ready
-      .then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${radius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: 460,
-            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          },
-        );
-      })
-      .catch(() => {
-        /* Fallback already applied. */
-      });
-  }
   return (
-    <button
+    <motion.button
       className="icon-button theme-btn"
       id="themebtn"
       type="button"
       title={label}
       aria-label={label}
-      onClick={switchTheme}
+      whileTap={TAP}
+      onClick={() => {
+        document.documentElement.dataset.theme = next;
+        setTheme(next);
+        try {
+          localStorage.setItem("stale-theme", next);
+        } catch {
+          /* The choice still applies to this page. */
+        }
+      }}
     >
-      <motion.svg
-        className="icon"
-        key={pulse}
-        aria-hidden="true"
-        initial={pulse > 0 ? { rotate: -75, scale: 0.78 } : false}
-        animate={{ rotate: 0, scale: 1 }}
-        transition={SNAP_SPRING}
-      >
+      <svg className="icon" aria-hidden="true">
         <use className="light-only" href="/icons.svg#moon" />
         <use className="dark-only" href="/icons.svg#sun" />
-      </motion.svg>
-    </button>
+      </svg>
+    </motion.button>
   );
 }
 
@@ -207,10 +183,10 @@ export function ClipboardProvider({ children }: { children: ReactNode }) {
             <motion.p
               key={notice.message}
               className="notice body-5"
-              initial={{ opacity: 0, y: 12, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.97 }}
-              transition={{ duration: 0.24, ease: EASE_OUT }}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
             >
               {notice.message}
             </motion.p>
@@ -233,34 +209,8 @@ export function Reveal({
   label: string;
   id?: string;
 }) {
-  const ref = useRef<HTMLElement>(null);
-  const [phase, setPhase] = useState("");
-  useEffect(() => {
-    if (
-      matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      !("IntersectionObserver" in window)
-    )
-      return;
-    const section = ref.current!;
-    if (section.getBoundingClientRect().top < innerHeight) return;
-    setPhase("waiting");
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setPhase("enter");
-        observer.disconnect();
-      }
-    });
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
   return (
-    <section
-      ref={ref}
-      id={id}
-      className={[className, phase].filter(Boolean).join(" ")}
-      data-reveal=""
-      aria-labelledby={label}
-    >
+    <section id={id} className={className} aria-labelledby={label}>
       {children}
     </section>
   );

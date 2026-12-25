@@ -1,11 +1,15 @@
-import { Fragment, useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "motion/react";
 import { EASE_OUT, Icon, Reveal, SNAP_SPRING, TAP, useCopy } from "./ui";
 import { Examples } from "./examples";
 import { Scanner } from "./scanner";
 
 export type Setup = "cli" | "action";
-type SetupProps = { setup: Setup; setSetup: (choice: Setup) => void };
+type SetupProps = {
+  setup: Setup;
+  setSetup: (choice: Setup) => void;
+  scrollToScan?: () => void;
+};
 
 function Snippet({
   id,
@@ -128,13 +132,12 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
         key={setup === "cli" ? "cli-open" : "cli-closed"}
         initial={switched && setup === "cli" ? { opacity: 0, y: 8 } : false}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.26, ease: EASE_OUT }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
       >
         <h3 className="heading-6">Check a private repo</h3>
         <p className="body-6">
           Run in your Git checkout with Node.js 22.13 or newer. Once installed,
-          the CLI can run offline. The npm release may have fewer checks than
-          the web scanner.
+          the CLI runs offline without sending files anywhere.
         </p>
         <Snippet
           id="cli-command"
@@ -148,7 +151,7 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
           code="npx @0xque/stale check"
         />
         <a
-          className="title-4"
+          className="title-4 inline-cta"
           href="https://github.com/0xque/stale/blob/main/docs/cli.md"
         >
           Read the CLI reference
@@ -160,7 +163,7 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
         key={setup === "action" ? "action-open" : "action-closed"}
         initial={switched && setup === "action" ? { opacity: 0, y: 8 } : false}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.26, ease: EASE_OUT }}
+        transition={{ duration: 0.24, ease: EASE_OUT }}
       >
         <h3 className="heading-6">Check every pull request</h3>
         <p className="body-6">
@@ -170,7 +173,7 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
         </p>
         <Snippet id="workflow" label="workflow" code={workflow} />
         <a
-          className="title-4"
+          className="title-4 inline-cta"
           href="https://github.com/0xque/stale/blob/main/docs/ci.md"
         >
           Read the CI guide
@@ -180,49 +183,16 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
   );
 }
 
-const words = "Fix the example before someone copies it.".split(" ");
-function Tagline() {
-  const title = useRef<HTMLHeadingElement>(null);
-  const [visible, setVisible] = useState(words.length);
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const element = title.current!;
-    let frame = 0;
-    let revealed = 0;
-    function measure() {
-      frame = 0;
-      const bounds = element.getBoundingClientRect();
-      const progress = (window.innerHeight * 0.8 - bounds.top) / bounds.height;
-      revealed = Math.max(
-        revealed,
-        Math.min(words.length, Math.ceil(progress * words.length)),
-      );
-      setVisible(revealed);
-      if (revealed === words.length) cleanup();
-    }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(measure);
-    }
-    function cleanup() {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      cancelAnimationFrame(frame);
-    }
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    measure();
-    return cleanup;
-  }, []);
+function StatementBand() {
   return (
     <section className="tagline" aria-labelledby="tagline">
-      <h2 id="tagline" className="heading-2" ref={title}>
-        {words.map((word, i) => (
-          <Fragment key={word}>
-            {i === 3 ? <br /> : i > 0 ? " " : null}
-            <span className={i < visible ? "word active" : "word"}>{word}</span>
-          </Fragment>
-        ))}
-      </h2>
+      <div className="wrap">
+        <h2 id="tagline" className="heading-2">
+          Fix the example
+          <br />
+          <span>before someone copies it.</span>
+        </h2>
+      </div>
     </section>
   );
 }
@@ -237,9 +207,9 @@ function Benefits() {
           The quickstart breaks.
         </h2>
         <p>
-          Rename a script and the build can still pass while a new contributor
-          gets stuck on the first command. Stale checks the instructions that
-          depend on your code.
+          Rename a script and the build still passes while a new contributor
+          hits a dead command on line one. Stale checks the docs that depend on
+          your code.
         </p>
       </div>
       <ul className="benefits">
@@ -247,7 +217,7 @@ function Benefits() {
           <Icon name="git-diff" />
           <h3 className="title-2">Look beyond the diff</h3>
           <p>
-            Trace a change back to the docs that reference it, even when nobody
+            Trace a change back to docs that reference it, even when nobody
             edited those files.
           </p>
         </li>
@@ -263,14 +233,15 @@ function Benefits() {
           <Icon name="file-arrow-down" />
           <h3 className="title-2">Go straight to the fix</h3>
           <p>
-            Open the exact line on GitHub. If a patch is available, download it
-            and review the changes locally.
+            Jump to the exact line on GitHub. Download a patch when available
+            and review locally.
           </p>
         </li>
       </ul>
     </Reveal>
   );
 }
+
 function Benchmark() {
   return (
     <Reveal className="proof" id="proof" label="study-title">
@@ -283,15 +254,15 @@ function Benchmark() {
           </h2>
           <p>
             In December 2026, Stale CLI 0.1.0 completed 83 of 100 scans of
-            public TypeScript repositories. The maintainer checked selected
-            findings against the original files.
+            public TypeScript repositories. Selected findings were verified
+            against the original files.
           </p>
           <p>
-            The count covers verified examples in that sample. It does not
+            That count covers verified examples in that sample. It does not
             measure accuracy across GitHub.
           </p>
           <a
-            className="title-4"
+            className="title-4 inline-cta"
             href="https://github.com/0xque/stale/blob/main/docs/benchmarks.md"
           >
             Read the benchmark
@@ -309,7 +280,6 @@ function Benchmark() {
             <span className="title-3">vuejs/vue</span>
             <span>Missing script</span>
             <code>CONTRIBUTING.md:49</code>
-            <Icon name="arrow-up-right" small />
           </a>
           <a
             className="body-6"
@@ -318,7 +288,6 @@ function Benchmark() {
             <span className="title-3">pixijs/pixijs</span>
             <span>Missing heading</span>
             <code>v8.md:13</code>
-            <Icon name="arrow-up-right" small />
           </a>
           <a
             className="body-6"
@@ -327,22 +296,17 @@ function Benchmark() {
             <span className="title-3">mermaid-js/mermaid</span>
             <span>Broken link</span>
             <code>architecture.md:112</code>
-            <Icon name="arrow-up-right" small />
           </a>
         </article>
       </div>
     </Reveal>
   );
 }
-export function Home({ setup, setSetup }: SetupProps) {
+
+export function Home({ setup, setSetup, scrollToScan }: SetupProps) {
   return (
     <>
       <section className="hero wrap" aria-labelledby="heading">
-        <a href="#proof" className="proof-link caption-1">
-          <Icon name="seal-check" />
-          33 verified findings in 23 TypeScript repos
-          <Icon name="arrow-right" small />
-        </a>
         <h1 className="heading-1" id="heading">
           Catch broken docs
           <br />
@@ -354,10 +318,14 @@ export function Home({ setup, setSetup }: SetupProps) {
         </p>
 
         <Scanner />
+        <a href="#proof" className="proof-link caption-1">
+          <Icon name="seal-check" small />
+          <span>33 verified findings in 23 TypeScript repos</span>
+        </a>
         <Examples />
       </section>
       <Benefits />
-      <Tagline />
+      <StatementBand />
       <Reveal className="wrap section two-col" id="how" label="how-title">
         <div>
           <h2 className="heading-3" id="how-title">
@@ -365,33 +333,33 @@ export function Home({ setup, setSetup }: SetupProps) {
           </h2>
           <ol className="steps">
             <li>
-              <span className="data caption-1" aria-hidden="true">
-                01
+              <span className="step-num" aria-hidden="true">
+                1
               </span>
               <h3 className="title-2">Choose what to scan</h3>
               <p>
-                Paste a public repo or pull request URL. To compare two
-                releases, enter their tags as the base and head.
+                Paste a public repo, tree link, or pull request URL. To compare
+                two releases, enter their tags as base and head.
               </p>
             </li>
             <li>
-              <span className="data caption-1" aria-hidden="true">
-                02
+              <span className="step-num" aria-hidden="true">
+                2
               </span>
               <h3 className="title-2">Check the source</h3>
               <p>
-                Stale reads the files in each snapshot and checks the references
-                it can resolve. It never runs your project.
+                Stale reads the files in each snapshot and verifies resolvable
+                references. It never installs or runs your project.
               </p>
             </li>
             <li>
-              <span className="data caption-1" aria-hidden="true">
-                03
+              <span className="step-num" aria-hidden="true">
+                3
               </span>
               <h3 className="title-2">Review the lines</h3>
               <p>
-                Inspect the findings and see what went unchecked. Copy a link to
-                rerun the scan on the same commits.
+                Inspect exact GitHub lines and see what went unchecked. Copy a
+                link to rerun the same commit comparison.
               </p>
             </li>
           </ol>
@@ -404,95 +372,120 @@ export function Home({ setup, setSetup }: SetupProps) {
         <h2 className="heading-3" id="faq-title">
           Common questions
         </h2>
-        <details>
-          <summary className="title-2">What does a single scan check?</summary>
-          <p>
-            Stale checks relative links, Markdown and MDX headings, supported
-            navigation files and package scripts. It can check commands for npm,
-            pnpm, Yarn and Bun. It does not visit external links or judge the
-            meaning of prose.{" "}
-            <a href="https://github.com/0xque/stale/blob/main/docs/rules.md">
-              See all rules
-            </a>
-            .
-          </p>
-        </details>
-        <details>
-          <summary className="title-2">
-            When should I compare two revisions?
-          </summary>
-          <p>
-            Compare branches, tags or commits to see what changed. Stale needs a
-            base revision to show that a documented file path, CLI flag or local
-            package export used to exist and has since disappeared.
-          </p>
-        </details>
-        <details>
-          <summary className="title-2">
-            Can I scan a private repository?
-          </summary>
-          <p>
-            Use the{" "}
-            <a href="#install" onClick={() => setSetup("cli")}>
-              local CLI
-            </a>{" "}
-            in your checkout. The online scanner only accepts public GitHub
-            repositories. Never paste credentials or access tokens into the
-            form.
-          </p>
-        </details>
-        <details>
-          <summary className="title-2">Does Stale run my code?</summary>
-          <p>
-            No. The web scanner downloads a public GitHub archive for each
-            revision and reads the files without installing dependencies or
-            executing project scripts. It removes temporary files after
-            scanning. <a href="/privacy.html">Read the privacy policy</a>.
-          </p>
-        </details>
-        <details>
-          <summary className="title-2">
-            Will old issues block a pull request?
-          </summary>
-          <p>
-            By default, the GitHub Action fails a completed check only for new
-            confirmed errors. Existing issues stay out of the gate. An
-            incomplete check also fails so that an interrupted scan cannot look
-            clean.
-          </p>
-        </details>
-        <details>
-          <summary className="title-2">What does “unchecked” mean?</summary>
-          <p>
-            Stale could not verify a reference from the available files. Dynamic
-            headings, generated exports and ambiguous workspace commands can all
-            cause this. Unchecked references count separately from valid ones.{" "}
-            <a href="https://github.com/0xque/stale/blob/main/docs/configuration.md">
-              Configure source mappings
-            </a>{" "}
-            for custom routes or packages.
-          </p>
-        </details>
-        <details>
-          <summary className="title-2">
-            What if my repository is too large?
-          </summary>
-          <p>
-            Online scans have file, size and time limits and show up to 100
-            findings. Run <code>npx @0xque/stale scan</code> in a local checkout
-            for larger repositories or to see findings beyond the online report.
-          </p>
-        </details>
+        <div className="faq-group">
+          <h3 className="title-4 faq-cat">Scope and privacy</h3>
+          <details>
+            <summary className="title-2">
+              What does a single scan check?
+            </summary>
+            <p>
+              Relative links, Markdown and MDX headings, supported navigation
+              files, and package scripts (npm, pnpm, Yarn, Bun). It does not
+              visit external links or judge prose meaning.{" "}
+              <a href="https://github.com/0xque/stale/blob/main/docs/rules.md">
+                See all rules
+              </a>
+              .
+            </p>
+          </details>
+          <details>
+            <summary className="title-2">
+              Can I scan a private repository?
+            </summary>
+            <p>
+              Use the{" "}
+              <a href="#install" onClick={() => setSetup("cli")}>
+                local CLI
+              </a>{" "}
+              in your checkout. The online scanner accepts public GitHub
+              repositories only. Never paste tokens or credentials into the
+              form.
+            </p>
+          </details>
+          <details>
+            <summary className="title-2">Does Stale run my code?</summary>
+            <p>
+              No. The web scanner downloads a public archive for each revision,
+              reads files without installing dependencies or running scripts,
+              and removes temporary files afterward.{" "}
+              <a href="/privacy.html">Read the privacy policy</a>.
+            </p>
+          </details>
+        </div>
+        <div className="faq-group">
+          <h3 className="title-4 faq-cat">CI and results</h3>
+          <details>
+            <summary className="title-2">
+              When should I compare two revisions?
+            </summary>
+            <p>
+              Compare branches, tags, or commits to see what changed. A base
+              revision proves that a documented file path, CLI flag, or local
+              export used to exist before disappearing.
+            </p>
+          </details>
+          <details>
+            <summary className="title-2">
+              Will old issues block a pull request?
+            </summary>
+            <p>
+              By default, the GitHub Action fails only on new confirmed errors.
+              Existing issues stay out of the gate; incomplete checks fail so an
+              interrupted scan cannot look clean.
+            </p>
+          </details>
+          <details>
+            <summary className="title-2">What does “unchecked” mean?</summary>
+            <p>
+              Stale could not verify a reference statically — dynamic headings,
+              generated exports, or ambiguous workspace commands. Unchecked
+              items count separately from valid ones.{" "}
+              <a href="https://github.com/0xque/stale/blob/main/docs/configuration.md">
+                Configure source mappings
+              </a>
+              .
+            </p>
+          </details>
+          <details>
+            <summary className="title-2">
+              What if my repository is too large?
+            </summary>
+            <p>
+              Online scans enforce file, size, and time limits and show up to
+              100 findings. Run <code>npx @0xque/stale scan</code> locally for
+              larger repos or full findings.
+            </p>
+          </details>
+        </div>
       </Reveal>
       <Reveal className="wrap closing" label="closing-title">
         <h2 className="heading-2" id="closing-title">
           Which lines broke?
         </h2>
         <p>Check a public GitHub repo without an account or installation.</p>
-        <a className="primary button-md" href="#repo">
-          Scan repo
-          <Icon name="arrow-right" />
-        </a>
+        <div className="closing-actions">
+          <a
+            className="primary button-md"
+            href="#repo"
+            onClick={(event) => {
+              if (!scrollToScan) return;
+              event.preventDefault();
+              event.stopPropagation();
+              event.nativeEvent.stopPropagation();
+              scrollToScan();
+            }}
+          >
+            Scan a repo
+            <Icon name="arrow-right" />
+          </a>
+          <a
+            className="secondary button-md"
+            href="#install"
+            onClick={() => setSetup("action")}
+          >
+            Add GitHub Action
+          </a>
+        </div>
       </Reveal>
     </>
   );

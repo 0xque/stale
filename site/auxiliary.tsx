@@ -66,8 +66,9 @@ function Terms() {
         <a href="https://github.com/0xque/stale/blob/main/LICENSE">
           MIT license
         </a>
-        . This site uses <a href="/fonts/geist-OFL.txt">Geist</a>,{" "}
-        <a href="/fonts/geist-mono-OFL.txt">Geist Mono</a> and{" "}
+        . This site uses{" "}
+        <a href="/fonts/schibsted-grotesk-OFL.txt">Schibsted Grotesk</a>,{" "}
+        <a href="/fonts/chivo-mono-OFL.txt">Chivo Mono</a> and{" "}
         <a href="/phosphor-LICENSE.txt">Phosphor icons</a>. See the{" "}
         <a href="/privacy.html">privacy policy</a> for how scans work.
       </p>
@@ -79,7 +80,10 @@ function Missing() {
     <>
       <p className="data title-3">404</p>
       <h1 className="heading-2">This link went stale.</h1>
-      <p>The page may have moved, or the address may be incomplete.</p>
+      <p>
+        The page may have moved, or the address may be incomplete. Shared scan
+        links follow <code>/scan/owner/repo</code>.
+      </p>
     </>
   );
 }
@@ -93,10 +97,28 @@ export function AuxiliaryPage({ page }: { page: "privacy" | "terms" | "404" }) {
       ) : (
         <Missing />
       )}
-      <a className="primary button-md" href="/">
-        <Icon name="arrow-left" />
-        Back to scanner
-      </a>
+      <div className="subpage-actions">
+        <a className="primary button-md" href="/">
+          <Icon name="arrow-left" />
+          Back to scanner
+        </a>
+        {page === "404" && (
+          <>
+            <a
+              className="secondary button-md"
+              href="https://github.com/0xque/stale/blob/main/docs/cli.md"
+            >
+              Read docs
+            </a>
+            <a
+              className="secondary button-md"
+              href="https://github.com/0xque/stale"
+            >
+              GitHub
+            </a>
+          </>
+        )}
+      </div>
     </>
   );
 }

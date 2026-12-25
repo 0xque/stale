@@ -1,102 +1,34 @@
 import { useEffect, useState, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import type { ScanResponse, ScanRequest } from "../web/types";
 import { Report, reportTitle } from "./report";
+import {
+  empty,
+  fetchScan,
+  normalizeInput,
+  SAMPLE_REPOS,
+  sharedFields,
+  startScan,
+  type Fields,
+  type ScanState,
+} from "./scan-input";
 import { EASE_OUT, Icon, TAP } from "./ui";
-
-type Fields = { url: string; base: string; head: string; compare: boolean };
-const empty: Fields = { url: "", base: "", head: "", compare: false };
-type ScanState =
-  | { kind: "idle" }
-  | { kind: "loading"; request: ScanRequest }
-  | { kind: "error"; message: string; invalidRepo?: boolean }
-  | { kind: "complete"; report: ScanResponse };
-
-function sharedFields({ pathname, search }: Location): Fields | null {
-  const path = pathname.match(/^\/scan\/([^/]+\/[^/]+)\/?$/);
-  if (!path?.[1]) return null;
-  const params = new URLSearchParams(search);
-  const pr = params.get("pr");
-  const url = pr ? "https://github.com/" + path[1] + "/pull/" + pr : path[1];
-  const base = params.get("base") || "";
-  const head = params.get("head") || params.get("ref") || "";
-  return { url, base, head, compare: Boolean(base || head) };
-}
-
-const github =
-  /^(?:https:\/\/(?:www\.)?github\.com\/)?([a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?)\/([a-z0-9_.-]{1,100})(?:\/pull\/([1-9]\d{0,9})(?:\/(?:files|commits|checks))?)?\/?$/i;
-function startScan(fields: Fields): ScanState {
-  const input = fields.url.trim();
-  const match = github.exec(input);
-  if (!match?.[2] || /^\.*$/.test(match[2].replace(/\.git$/i, ""))) {
-    return {
-      kind: "error",
-      invalidRepo: true,
-      message:
-        "Enter a public GitHub repo such as 0xque/stale or paste a pull request URL.",
-    };
-  }
-  const url = match[3]
-    ? input.replace(/\/(files|commits|checks)\/?$/i, "")
-    : input;
-  const base = fields.compare ? fields.base.trim() : "";
-  const head = fields.compare ? fields.head.trim() : "";
-  if (match[3] && (base || head))
-    return {
-      kind: "error",
-      message:
-        "A pull request already selects two revisions. Close Compare revisions or use a repository URL.",
-    };
-  if (base)
-    return { kind: "loading", request: { url, base, head: head || "HEAD" } };
-  return { kind: "loading", request: head ? { url, ref: head } : { url } };
-}
-
-async function fetchScan(
-  request: ScanRequest,
-  signal: AbortSignal,
-): Promise<ScanState> {
-  const response = await fetch("/api/scan", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-    signal,
-  });
-  const result: ScanResponse | { error: string } = await response.json();
-  if ("error" in result) return { kind: "error", message: result.error };
-  if (
-    !response.ok ||
-    !result.summary ||
-    !result.coverage ||
-    !Array.isArray(result.results) ||
-    !Array.isArray(result.references)
-  ) {
-    return { kind: "error", message: "Scan unavailable. Try again later." };
-  }
-  return { kind: "complete", report: result };
-}
-
-function statusText(state: ScanState) {
-  switch (state.kind) {
-    case "idle":
-      return "";
-    case "error":
-      return state.message;
-    case "loading":
-      return "Reading GitHub snapshots and checking references…";
-    case "complete":
-      return reportTitle(state.report) + " in " + state.report.repo;
-  }
-}
 
 function Skeleton() {
   return (
     <div className="report skeleton" aria-hidden="true">
-      <div />
-      <div />
-      <div />
-      <div />
-      <div />
+      <div className="sk-row sk-rev" />
+      <div className="sk-row sk-title" />
+      <div className="sk-chips">
+        <span />
+        <span />
+        <span />
+      </div>
+      <div className="sk-actions">
+        <span />
+        <span />
+      </div>
+      <div className="sk-box" />
+      <div className="sk-box" />
     </div>
   );
 }
@@ -104,10 +36,14 @@ function Skeleton() {
 export function Scanner() {
   const [fields, setFields] = useState(empty);
   const [state, setState] = useState<ScanState>({ kind: "idle" });
+  const [elapsed, setElapsed] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const repo = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const loading = state.kind === "loading";
   const failed = state.kind === "error";
+  const parsed = normalizeInput(fields.url);
+  const parsedPr = parsed.ok && Boolean(parsed.pr);
 
   useEffect(() => {
     const shared = sharedFields(window.location);
@@ -116,10 +52,49 @@ export function Scanner() {
       setState(startScan(shared));
     }
   }, []);
+
   useEffect(() => {
-    if (state.kind !== "loading") return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape" && loading) {
+        if (document.querySelector("dialog[open]")) return;
+        abortRef.current?.abort();
+        setState({ kind: "idle" });
+        repo.current?.focus();
+        return;
+      }
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        loading ||
+        target?.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? "") ||
+        document.getElementById("toggle")?.getAttribute("aria-expanded") ===
+          "true"
+      ) {
+        return;
+      }
+      event.preventDefault();
+      repo.current?.focus();
+      repo.current?.select();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [loading]);
+
+  useEffect(() => {
+    if (state.kind !== "loading") {
+      setElapsed(0);
+      return;
+    }
     form.current?.scrollIntoView({ block: "start" });
+    const started = Date.now();
+    const timer = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - started) / 1000));
+    }, 500);
     const controller = new AbortController();
+    abortRef.current = controller;
     const signal = AbortSignal.any([
       controller.signal,
       AbortSignal.timeout(65000),
@@ -128,31 +103,79 @@ export function Scanner() {
       .then((next) => {
         if (!controller.signal.aborted) setState(next);
       })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setState({
-            kind: "error",
-            message:
-              "Could not complete this scan. Try again or run the CLI locally.",
-          });
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        const timedOut =
+          err instanceof DOMException && err.name === "TimeoutError";
+        setState({
+          kind: "error",
+          message: timedOut
+            ? "Scan timed out after 65s. Try a smaller ref or run npx @0xque/stale scan locally."
+            : "Could not reach the scanner. Check your connection or run npx @0xque/stale scan locally.",
+        });
       });
-    return () => controller.abort();
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+      abortRef.current = null;
+    };
   }, [state]);
 
   function edit(changes: Partial<Fields>) {
-    const shared = location.pathname.startsWith("/scan/");
-    if (shared) history.replaceState(null, "", "/");
+    if (location.pathname.startsWith("/scan/")) {
+      history.replaceState(null, "", "/");
+    }
     setState({ kind: "idle" });
+    setFields((current) => ({ ...current, ...changes }));
+  }
+
+  function clearRevisions() {
+    setState((curr) => (curr.kind === "error" ? { kind: "idle" } : curr));
     setFields((current) => ({
-      ...(shared && changes.url !== undefined ? empty : current),
-      ...changes,
+      ...current,
+      compare: false,
+      base: "",
+      head: "",
     }));
   }
+
+  function toggleCompare() {
+    if (fields.compare) clearRevisions();
+    else {
+      setState((curr) => (curr.kind === "error" ? { kind: "idle" } : curr));
+      setFields((current) => ({ ...current, compare: true }));
+    }
+  }
+
+  function cancelScan() {
+    abortRef.current?.abort();
+    setState({ kind: "idle" });
+    repo.current?.focus();
+  }
+
+  function runSample(url: string) {
+    if (location.pathname.startsWith("/scan/")) {
+      history.replaceState(null, "", "/");
+    }
+    const nextFields = { ...empty, url };
+    setFields(nextFields);
+    setState(startScan(nextFields));
+  }
+
   function reset() {
-    edit({ ...empty, url: fields.url });
+    if (location.pathname.startsWith("/scan/")) {
+      history.replaceState(null, "", "/");
+    }
+    setState({ kind: "idle" });
     repo.current?.focus();
     repo.current?.select();
   }
+
+  const stageLabel =
+    elapsed < 4
+      ? "Fetching GitHub archive…"
+      : "Checking docs against source files…";
+
   return (
     <>
       <form
@@ -162,8 +185,15 @@ export function Scanner() {
         onSubmit={(event) => {
           event.preventDefault();
           if (loading) return;
-          const next = startScan(fields);
-          if (next.kind === "error" && next.invalidRepo) repo.current?.focus();
+          const submitFields =
+            fields.compare && !fields.base.trim() && !fields.head.trim()
+              ? { ...fields, compare: false }
+              : fields;
+          if (submitFields !== fields) setFields(submitFields);
+          const next = startScan(submitFields);
+          if (next.kind === "error" && next.target === "repo") {
+            repo.current?.focus();
+          }
           setState(next);
         }}
       >
@@ -184,9 +214,11 @@ export function Scanner() {
             autoComplete="off"
             spellCheck={false}
             inputMode="url"
-            placeholder="GitHub repo or pull request URL"
-            aria-describedby="scope status"
-            aria-invalid={failed && state.invalidRepo ? true : undefined}
+            placeholder="0xque/stale or GitHub PR URL"
+            aria-describedby={
+              failed && state.target === "repo" ? "scope status" : "scope"
+            }
+            aria-invalid={failed && state.target === "repo" ? true : undefined}
             readOnly={loading}
             value={fields.url}
             onChange={(event) => edit({ url: event.target.value })}
@@ -197,21 +229,28 @@ export function Scanner() {
             disabled={loading}
             whileTap={TAP}
           >
+            {loading && <span className="spinner" aria-hidden="true" />}
             <span>{loading ? "Scanning…" : "Scan repo"}</span>
-            <Icon name="arrow-right" />
+            {!loading && <Icon name="arrow-right" />}
           </motion.button>
         </div>
         <div className="options caption-2">
-          <span id="scope">No login or install</span>
+          <span id="scope">No login · Never runs your code</span>
           <motion.button
             className="button-sm"
             type="button"
             id="revision-toggle"
             aria-expanded={fields.compare}
             aria-controls="revisions"
+            aria-describedby={
+              failed && state.target === "compare" ? "status" : undefined
+            }
+            aria-invalid={
+              failed && state.target === "compare" ? true : undefined
+            }
             disabled={loading}
             whileTap={TAP}
-            onClick={() => setFields({ ...fields, compare: !fields.compare })}
+            onClick={toggleCompare}
           >
             <Icon name="git-diff" small />
             Compare revisions
@@ -225,13 +264,14 @@ export function Scanner() {
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: "auto", opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: EASE_OUT }}
+              transition={{ duration: 0.28, ease: EASE_OUT }}
             >
               <fieldset id="revisions" disabled={loading}>
                 <legend className="sr">Revisions to scan</legend>
                 <p className="caption-2">
-                  Use branches, tags or commits. Leave the base blank to scan
-                  one revision.
+                  {parsedPr
+                    ? "Pull requests already compare two revisions. Remove the PR path to override base/head."
+                    : "Use branches, tags or commits. Leave base blank to scan one revision."}
                 </p>
                 {(["base", "head"] as const).map((key, idx) => (
                   <motion.label
@@ -241,8 +281,8 @@ export function Scanner() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
-                      duration: 0.24,
-                      delay: 0.05 + idx * 0.05,
+                      duration: 0.22,
+                      delay: 0.04 + idx * 0.04,
                       ease: EASE_OUT,
                     }}
                   >
@@ -265,6 +305,21 @@ export function Scanner() {
             </motion.div>
           )}
         </AnimatePresence>
+        {(state.kind === "idle" || failed) && (
+          <div className="samples caption-2" aria-label="Example repositories">
+            <span>{fields.compare ? "Try default branch:" : "Try:"}</span>
+            {SAMPLE_REPOS.map((sample) => (
+              <button
+                key={sample.url}
+                type="button"
+                className="sample-chip data"
+                onClick={() => runSample(sample.url)}
+              >
+                <span className="sample-pill">{sample.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <noscript>
           <p>
             Enable JavaScript to scan online, or{" "}
@@ -272,15 +327,62 @@ export function Scanner() {
           </p>
         </noscript>
       </form>
-      <p
+      <div
         className={
-          state.kind === "complete" ? "sr" : failed ? "body-2 error" : "body-2"
+          state.kind === "complete"
+            ? "sr"
+            : failed
+              ? "status-bar body-5 error"
+              : loading
+                ? "status-bar body-5"
+                : "sr"
         }
         id="status"
-        role="status"
       >
-        {statusText(state)}
-      </p>
+        {loading ? (
+          <>
+            <span>
+              <span role="status" aria-live="polite">
+                {stageLabel}
+              </span>{" "}
+              <span className="data elapsed" aria-hidden="true">
+                {elapsed}s
+              </span>
+            </span>
+            <button
+              type="button"
+              className="button-sm cancel-scan"
+              onClick={cancelScan}
+            >
+              Cancel
+            </button>
+          </>
+        ) : failed ? (
+          <>
+            <span className="status-msg" role="alert">
+              <span className="error-mark" aria-hidden="true">
+                !
+              </span>
+              <span>{state.message}</span>
+            </span>
+            {state.target === "compare" && (
+              <button
+                type="button"
+                className="button-sm cancel-scan"
+                onClick={clearRevisions}
+              >
+                Clear revisions
+              </button>
+            )}
+          </>
+        ) : state.kind === "complete" ? (
+          <span role="status" aria-live="polite">
+            {reportTitle(state.report) + " in " + state.report.repo}
+          </span>
+        ) : (
+          ""
+        )}
+      </div>
       <div id="results" aria-busy={loading}>
         {loading && <Skeleton />}
         {state.kind === "complete" && (
