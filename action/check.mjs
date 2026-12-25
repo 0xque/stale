@@ -1,7 +1,9 @@
-import { spawnSync } from "node:child_process";
+import { ruleIds } from "../dist/policy.js";
+import { isolated } from "../dist/isolated.js";
+import { output, sanitizeReport } from "../dist/report.js";
+import { updateComment } from "./comment.mjs";
 import { realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 
 const oid = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const { STALE_BASE, STALE_HEAD, STALE_PATH, STALE_FAIL_ON, GITHUB_WORKSPACE } =
@@ -29,26 +31,28 @@ try {
   ) {
     throw new Error("Target checkout is outside the GitHub workspace.");
   }
-  const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-  const result = spawnSync(
-    process.execPath,
-    [
-      cli,
-      "check",
-      "--base",
-      STALE_BASE,
-      "--head",
-      STALE_HEAD,
-      "--root",
-      root,
-      "--format",
-      "github",
-      "--fail-on",
-      STALE_FAIL_ON ?? "confirmed",
-    ],
-    { stdio: "inherit", windowsHide: true },
-  );
-  process.exitCode = result.status ?? 2;
+  const token = process.env.STALE_TOKEN;
+  delete process.env.STALE_TOKEN;
+  const report = await isolated({
+    mode: "check",
+    root,
+    base: STALE_BASE,
+    head: STALE_HEAD,
+    failOn: STALE_FAIL_ON ?? "confirmed",
+    rules: ruleIds,
+    verbose: false,
+  });
+  output(report, "github", false);
+  process.exitCode = report.exitCode;
+  if (token && process.env.STALE_PR) {
+    try {
+      await updateComment(sanitizeReport(report), process.env, token);
+    } catch {
+      console.warn(
+        "::warning::Stale could not update the PR comment. Check pull-requests write permission. Fork tokens are usually read-only.",
+      );
+    }
+  }
 } catch (error) {
   process.stderr.write(
     "stale: " +

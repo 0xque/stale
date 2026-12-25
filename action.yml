@@ -1,33 +1,48 @@
 name: Stale
-description: Check documentation against two available Git commits with a pinned copy of Stale.
+description: Find new documentation regressions and link to the exact lines on a pull request.
 inputs:
   base:
-    description: Full base commit SHA
-    required: true
+    description: Full base commit SHA (defaults to the pull request base)
+    default: ${{ github.event.pull_request.base.sha }}
   head:
-    description: Full head commit SHA
-    required: true
+    description: Full head commit SHA (defaults to the pull request head)
+    default: ${{ github.event.pull_request.head.sha }}
   path:
-    description: Target checkout relative to the job workspace
-    default: .
+    description: Existing full-history checkout relative to the workspace. Omit for automatic PR checkout.
   fail-on:
     description: Gating threshold (confirmed, review, none)
     default: confirmed
+  comment:
+    description: Update a single pull request comment with new findings
+    default: "true"
+  token:
+    description: GitHub token for checkout and pull request comments
+    default: ${{ github.token }}
 runs:
   using: composite
   steps:
+    - if: github.event_name == 'pull_request' && !inputs.path
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      with:
+        path: .stale-checkout-${{ github.run_id }}-${{ github.run_attempt }}
+        fetch-depth: 0
+        persist-credentials: false
+        token: ${{ inputs.token }}
     - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f # v6.1.0
       with:
         node-version: "24"
         package-manager-cache: false
     - shell: bash
+      working-directory: ${{ github.action_path }}
       run: |
-        npm ci --ignore-scripts --prefix "$GITHUB_ACTION_PATH"
-        npm run build --prefix "$GITHUB_ACTION_PATH"
+        npm ci --ignore-scripts
+        npm run build
     - shell: bash
       env:
         STALE_BASE: ${{ inputs.base }}
         STALE_HEAD: ${{ inputs.head }}
-        STALE_PATH: ${{ inputs.path }}
+        STALE_PATH: ${{ inputs.path || (github.event_name == 'pull_request' && format('.stale-checkout-{0}-{1}', github.run_id, github.run_attempt)) || '.' }}
         STALE_FAIL_ON: ${{ inputs.fail-on }}
+        STALE_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
+        STALE_TOKEN: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' && inputs.token || '' }}
       run: node "$GITHUB_ACTION_PATH/action/check.mjs"

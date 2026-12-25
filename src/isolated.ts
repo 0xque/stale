@@ -14,7 +14,10 @@ export function failure(
   return report;
 }
 
-export function isolated(request: Request): Promise<Report> {
+export function isolated(
+  request: Request,
+  maxSeconds = defaults.timeoutSeconds,
+): Promise<Report> {
   return new Promise((resolve) => {
     const grouped = process.platform !== "win32";
     const child = fork(
@@ -51,7 +54,7 @@ export function isolated(request: Request): Promise<Report> {
     const interrupt = () => stop("interrupted", "Analysis was interrupted.");
     const deadline = (seconds: number) => {
       clearTimeout(timer);
-      end = started + seconds * 1000;
+      end = started + Math.min(seconds, maxSeconds) * 1000;
       if (performance.now() >= end)
         stop("timeout", "Analysis exceeded its time limit.");
       else

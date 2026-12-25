@@ -1,11 +1,21 @@
-# CI
+# Pull request checks
 
-Run the action from an immutable, reviewed Stale commit on the `pull_request` event. Use a read-only `contents` token and disable persisted checkout credentials. A checkout of the PR merge ref with complete history should make the event's base and head commits available. The action builds its own pinned source under the action directory. It analyzes the target commits as data.
+Use the [single-step workflow](../README.md#pull-request-checks) on `pull_request`. For an immutable version, replace `v1` with a reviewed full Stale commit SHA. The Action checks out full history in a separate workspace directory with credential persistence disabled. It builds Stale from the Action directory, reads the PR commits as data and uses the policy at the merge base.
 
-Create one workflow job with these steps:
+## Reporting
 
-1. Use the same pinned `actions/checkout` revision as [Stale's CI](../.github/workflows/ci.yml). Set `fetch-depth: 0` and `persist-credentials: false`.
-2. Use `0xque/stale@<reviewed-full-commit-sha>` after the repository and revision are available. Pass the pull request's base and head SHA from the event as `base` and `head` inputs. For a checkout under a subdirectory, pass `path`.
-3. Start with `fail-on: none` if you want advisory annotations while learning your documentation coverage. The default is `confirmed`.
+Grant `contents: read` for checkout and `pull-requests: write` for comments. Stale uses the job's GitHub token. It posts one conversation comment for new confirmed or review findings and updates that comment on subsequent runs, including when the issues are fixed. A clean PR gets no initial comment. Each link points at the document and line in the head commit, even if only the implementation changed. Comments and annotations each show at most 50 findings. The gate counts all findings.
 
-The wrapper requires full commit SHAs, confines the checkout to the workspace, compares from the merge base, and reports missing commits as an error. It emits at most 50 safely escaped annotations and writes a small job summary. Fork-shaped event inputs and missing refs are covered by local wrapper tests. A hosted fork pull request remains a release verification step.
+If GitHub denies comment access, the Action warns and preserves the annotations, job summary and scan exit code. This is common on fork and Dependabot PRs. Keep using `pull_request` with the restricted token. For annotation-only checks, set `comment: "false"` and request only `contents: read`.
+
+## Optional inputs
+
+| Input          | Default                   | Purpose                                                                                                                       |
+| -------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `fail-on`      | `confirmed`               | Fail on new confirmed errors. Use `review` for stricter checks or `none` for advisory findings. Incomplete scans always fail. |
+| `path`         | Automatic checkout on PRs | Set to an existing full-history checkout relative to the workspace, such as `.`, to skip automatic checkout.                  |
+| `base`, `head` | PR base and head          | Full commit SHAs. Outside PRs, provide both and check out the commits first.                                                  |
+| `comment`      | `true`                    | Update the GitHub Actions bot's report on PRs.                                                                                |
+| `token`        | `github.token`            | Token used for checkout and comments. Comment updates look for the GitHub Actions bot.                                        |
+
+When supplying your own checkout, set `fetch-depth: 0` and `persist-credentials: false`. Missing commits or an invalid path cause an analysis error.

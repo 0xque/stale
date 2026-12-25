@@ -1,36 +1,32 @@
 # Stale
 
+[Scan a public GitHub repository online](https://stale-landing.vercel.app/) to see broken documentation lines without installing anything. For private repositories, use the local CLI.
+
 ```sh
 npx @0xque/stale scan
 npx @0xque/stale check
 ```
 
-Run from your Git repository with Node.js 22.13 or newer. The first invocation of npx may download the CLI. Stale itself runs offline. Use `scan` for all current findings and `check` for changes since HEAD. Existing broken references stay out of the default gate.
+Run from your Git repository with Node.js 22.13 or newer. The first invocation of npx may download the CLI. The CLI runs offline. Use `scan` for all current findings and `check` for changes since HEAD. Existing broken references stay out of the default gate.
 
 ## Pull request checks
 
-Once the v1 tag is available, save this as `.github/workflows/stale.yml`. For a fixed version, substitute a reviewed full commit SHA for v1.
+Save this as `.github/workflows/stale.yml`. The Action checks out the PR, compares it with its merge base and updates one comment with links to the exact lines that broke, including lines outside the diff.
 
 ```yaml
 name: Stale
 on: pull_request
 permissions:
   contents: read
+  pull-requests: write
 jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-          persist-credentials: false
       - uses: 0xque/stale@v1
-        with:
-          base: ${{ github.event.pull_request.base.sha }}
-          head: ${{ github.event.pull_request.head.sha }}
 ```
 
-The action builds its own CLI and checks the PR against its merge base. Existing findings stay visible without blocking the change.
+New confirmed errors fail the check. Existing findings stay out of the gate. Read-only fork PRs still get annotations and a job summary. See [CI setup](docs/ci.md) for permissions, pinning and advisory mode.
 
 ## Read-only MCP server
 
