@@ -13,29 +13,29 @@
 
 :root {
   color-scheme: light;
-  --paper: #faf9f6;
-  --sheet: #ffffff;
-  --glass: rgba(255, 255, 255, 0.92);
+  --paper: #f3f0ea;
+  --sheet: #f9f7f2;
+  --glass: rgba(249, 247, 242, 0.94);
   --pill-border: rgba(25, 25, 22, 0.11);
   --pill-rim: rgba(255, 255, 255, 0.9);
   --pill-hover: rgba(25, 25, 22, 0.065);
   --pill-shadow:
     0 1px 2px rgba(25, 25, 22, 0.06), 0 10px 28px -10px rgba(25, 25, 22, 0.14);
-  --wash: #f1efe9;
-  --ink: #191916;
-  --muted: #58554f;
-  --soft: #6e6a62;
-  --line: #dcd9d0;
-  --control-line: #8f8b82;
+  --wash: #eae5db;
+  --ink: #292722;
+  --muted: #57534c;
+  --soft: #6a655b;
+  --line: #d8d1c4;
+  --control-line: #827a6d;
   --accent: #b83214;
   --spot: #d64526;
   --red: #9b2a14;
-  --removed: #fcebe6;
+  --removed: #f6e6df;
   --green: #1f5c3a;
-  --added: #e7f4ec;
-  --band-dark: #1d1b18;
-  --band-dark-ink: #f6f3ec;
-  --band-dark-muted: #c9c3b8;
+  --added: #e7eee4;
+  --band-dark: #e5ded2;
+  --band-dark-ink: #292722;
+  --band-dark-muted: #57534c;
   --shadow: 0 2px 6px #2319000a, 0 10px 28px #23190008;
   --curve: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -428,6 +428,96 @@ main:focus {
 }
 #toggle {
   display: none;
+}
+
+/* Querencia's sun-to-moon morph and circular theme reveal. */
+@property --q-theme-phase {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+.q-theme-morph {
+  --q-theme-phase: 0;
+  --q-phase: clamp(-0.08, var(--q-theme-phase), 1.08);
+  transition: --q-theme-phase 0.54s
+    linear(
+      0,
+      0.035 5%,
+      0.16 12%,
+      0.41 21%,
+      0.7 32%,
+      0.92 44%,
+      1.045 57%,
+      1.065 66%,
+      1.033 77%,
+      1.006 91%,
+      1
+    );
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+[data-theme="dark"] .q-theme-morph {
+  --q-theme-phase: 1;
+}
+.q-theme-body {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transform: rotate(calc(-12deg * var(--q-phase)))
+    scale(calc(1 + 1.05 * max(0, -1 * var(--q-phase), var(--q-phase) - 1)));
+}
+.q-theme-disc {
+  r: calc(5.3px + 3.25px * var(--q-phase));
+}
+.q-theme-cut {
+  cx: calc(25px - 7.7px * var(--q-phase));
+  cy: calc(-1px + 7.3px * var(--q-phase));
+}
+.q-theme-rays {
+  transform-box: view-box;
+  transform-origin: 12px 12px;
+  transform: rotate(calc(25deg * var(--q-phase)))
+    scale(calc(1 - 0.64 * clamp(0, var(--q-phase), 1)));
+  opacity: clamp(0, calc(1 - 1.8 * var(--q-phase)), 1);
+}
+html.stale-theme-reveal::view-transition-old(root),
+html.stale-theme-reveal::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+html.stale-theme-reveal::view-transition-new(root) {
+  animation: stale-theme-reveal 0.44s cubic-bezier(0.22, 0.68, 0.3, 1) both;
+}
+@keyframes stale-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--stale-reveal-origin));
+  }
+  to {
+    clip-path: circle(var(--stale-reveal-radius) at var(--stale-reveal-origin));
+  }
+}
+html.stale-theme-reveal .q-theme-morph {
+  view-transition-name: stale-theme-glyph;
+}
+html.stale-theme-reveal::view-transition-group(stale-theme-glyph) {
+  z-index: 2;
+  animation: none;
+}
+html.stale-theme-reveal::view-transition-image-pair(stale-theme-glyph) {
+  isolation: auto;
+}
+html.stale-theme-reveal::view-transition-old(stale-theme-glyph) {
+  animation: none;
+  display: none;
+}
+html.stale-theme-reveal::view-transition-new(stale-theme-glyph) {
+  mix-blend-mode: normal;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .q-theme-morph {
+    transition: none;
+  }
 }
 
 /* Hero */
