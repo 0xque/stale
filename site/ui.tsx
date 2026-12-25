@@ -2,10 +2,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 
 export const SNAP_SPRING = {
@@ -67,6 +70,8 @@ export function BrandMark({ size = 24 }: { size?: number }) {
 
 export function ThemeButton() {
   const [theme, setTheme] = useState<"light" | "dark">();
+  const maskId = useId() + "-crescent";
+  const transitioning = useRef(false);
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     function update() {
@@ -93,6 +98,53 @@ export function ThemeButton() {
   }, [theme]);
   const next = theme === "light" ? "dark" : "light";
   const label = theme ? "Switch to " + next + " theme" : "Switch theme";
+  function switchTheme(event: MouseEvent<HTMLButtonElement>) {
+    if (transitioning.current) return;
+    const root = document.documentElement;
+    const nextTheme = root.dataset.theme === "light" ? "dark" : "light";
+    const update = () => {
+      root.dataset.theme = nextTheme;
+      flushSync(() => setTheme(nextTheme));
+      try {
+        localStorage.setItem("stale-theme", nextTheme);
+      } catch {
+        /* The choice still applies to this page. */
+      }
+    };
+    if (
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      update();
+      return;
+    }
+    const { left, top, width, height } =
+      event.currentTarget.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const radius = Math.hypot(
+      Math.max(x, innerWidth - x),
+      Math.max(y, innerHeight - y),
+    );
+    root.style.setProperty("--stale-reveal-origin", `${x}px ${y}px`);
+    root.style.setProperty("--stale-reveal-radius", `${Math.ceil(radius)}px`);
+    root.classList.add("stale-theme-reveal");
+    transitioning.current = true;
+    const cleanup = () => {
+      root.classList.remove("stale-theme-reveal");
+      root.style.removeProperty("--stale-reveal-origin");
+      root.style.removeProperty("--stale-reveal-radius");
+      transitioning.current = false;
+    };
+    try {
+      const transition = document.startViewTransition(update);
+      void transition.finished.then(cleanup, cleanup);
+      void transition.ready.catch(() => {});
+    } catch {
+      cleanup();
+      update();
+    }
+  }
   return (
     <motion.button
       className="icon-button theme-btn"
@@ -101,19 +153,60 @@ export function ThemeButton() {
       title={label}
       aria-label={label}
       whileTap={TAP}
-      onClick={() => {
-        document.documentElement.dataset.theme = next;
-        setTheme(next);
-        try {
-          localStorage.setItem("stale-theme", next);
-        } catch {
-          /* The choice still applies to this page. */
-        }
-      }}
+      onClick={switchTheme}
     >
-      <svg className="icon" aria-hidden="true">
-        <use className="light-only" href="/icons.svg#moon" />
-        <use className="dark-only" href="/icons.svg#sun" />
+      <svg
+        className="q-theme-morph"
+        width="19"
+        height="19"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <mask
+            id={maskId}
+            maskUnits="userSpaceOnUse"
+            x="0"
+            y="0"
+            width="24"
+            height="24"
+            style={{ maskType: "luminance" }}
+          >
+            <rect width="24" height="24" fill="white" />
+            <circle
+              className="q-theme-cut"
+              cx="25"
+              cy="-1"
+              r="8.5"
+              fill="black"
+            />
+          </mask>
+        </defs>
+        <g className="q-theme-body">
+          <circle
+            className="q-theme-disc"
+            cx="12"
+            cy="12"
+            r="5.3"
+            fill="currentColor"
+            mask={`url(#${maskId})`}
+          />
+          <g
+            className="q-theme-rays"
+            stroke="currentColor"
+            strokeWidth="1.65"
+            strokeLinecap="round"
+          >
+            {Array.from({ length: 8 }, (_, index) => (
+              <path
+                key={index}
+                d="M12 1.8v2.3"
+                transform={`rotate(${index * 45} 12 12)`}
+              />
+            ))}
+          </g>
+        </g>
       </svg>
     </motion.button>
   );
