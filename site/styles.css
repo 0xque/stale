@@ -514,8 +514,17 @@ html.stale-theme-reveal::view-transition-new(stale-theme-glyph) {
   mix-blend-mode: normal;
   animation: none;
 }
+/* Commit foreground and background together when swapping the palette. */
+html.stale-theme-reveal :is(button, summary, a, .sample-pill) {
+  transition: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .q-theme-morph {
+  .q-theme-morph,
+  button,
+  summary,
+  a,
+  .sample-pill {
     transition: none;
   }
 }
