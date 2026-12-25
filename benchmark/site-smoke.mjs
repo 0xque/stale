@@ -202,6 +202,81 @@ try {
   await animatedPage
     .locator("html.stale-theme-reveal")
     .waitFor({ state: "detached" });
+  // Verify the native sticky chapter parks, advances, reverses and releases.
+  const story = animatedPage.locator(".benefit-story");
+  await story.locator(".story-sticky").waitFor();
+  await animatedPage.setViewportSize({ width: 1440, height: 900 });
+  await story.waitFor();
+  await animatedPage.locator(".benefit-story[data-story-ready]").waitFor();
+  const scrollStory = async (progress) => {
+    await story.evaluate((element, position) => {
+      const inner = element.firstElementChild;
+      const top = parseFloat(getComputedStyle(inner).top);
+      window.scrollTo(
+        0,
+        element.getBoundingClientRect().top +
+          window.scrollY -
+          top +
+          (element.offsetHeight - inner.offsetHeight) * position,
+      );
+    }, progress);
+  };
+  for (const [progress, step] of [
+    [0.1, "0"],
+    [0.5, "1"],
+    [0.9, "2"],
+    [0.5, "1"],
+  ]) {
+    await scrollStory(progress);
+    await animatedPage.waitForFunction(
+      (expected) =>
+        document.querySelector(".benefit-story").dataset.storyStep === expected,
+      step,
+    );
+    await animatedPage.waitForFunction(
+      () =>
+        Math.abs(
+          document.querySelector(".story-sticky").getBoundingClientRect().top -
+            84,
+        ) < 2,
+    );
+  }
+  await scrollStory(1.35);
+  await animatedPage.waitForFunction(
+    () =>
+      document.querySelector(".story-sticky").getBoundingClientRect().top < 40,
+  );
+  await animatedPage.emulateMedia({ reducedMotion: "reduce" });
+  await animatedPage.waitForFunction(
+    () =>
+      !document
+        .querySelector(".benefit-story")
+        .hasAttribute("data-story-ready"),
+  );
+  assert.equal(
+    await story
+      .locator(".story-sticky")
+      .evaluate((el) => getComputedStyle(el).position),
+    "static",
+  );
+  await animatedPage.emulateMedia({ reducedMotion: "no-preference" });
+  await animatedPage.setViewportSize({ width: 390, height: 844 });
+  await animatedPage.waitForFunction(
+    () =>
+      !document
+        .querySelector(".benefit-story")
+        .hasAttribute("data-story-ready"),
+  );
+  assert.equal(
+    await story
+      .locator(".story-sticky")
+      .evaluate((el) => getComputedStyle(el).position),
+    "static",
+  );
+  await accessible(animatedPage);
+  console.log(
+    "Pinned chapter, reverse scrolling, release, reduced motion and mobile fallback passed.",
+  );
   await animatedContext.close();
   assert.deepEqual(errors, []);
 } finally {

@@ -1989,3 +1989,85 @@ details[open] > summary::after {
     display: none;
   }
 }
+
+/* A brief, native-scroll chapter. The page never intercepts the wheel/touch
+   gesture: the sticky scene releases at its end and scrubs backward naturally. */
+.story-progress {
+  display: none;
+}
+
+@media (min-width: 900px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+  .benefit-story[data-story-ready] {
+    --story-progress: 0;
+    --story-pin-top: 84px;
+    --story-viewport: calc(100svh - var(--story-pin-top));
+    --story-travel: clamp(440px, 73svh, 720px);
+    min-height: calc(var(--story-viewport) + var(--story-travel));
+  }
+  .benefit-story[data-story-ready] .story-sticky {
+    position: sticky;
+    top: var(--story-pin-top);
+    min-height: var(--story-viewport);
+    align-items: center;
+    padding-block: 56px;
+  }
+  .benefit-story[data-story-ready] .story-progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 230px);
+    margin-top: 38px;
+    color: var(--muted);
+    font:
+      500 0.75rem/1 "Chivo Mono",
+      monospace;
+  }
+  .story-progress-track {
+    height: 2px;
+    flex: 1;
+    overflow: hidden;
+    background: var(--line);
+  }
+  .story-progress-track span {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--spot);
+    transform-origin: left center;
+    transform: scaleX(var(--story-progress));
+  }
+  .story-count::after {
+    content: "01 / 03";
+  }
+  [data-story-step="1"] .story-count::after {
+    content: "02 / 03";
+  }
+  [data-story-step="2"] .story-count::after {
+    content: "03 / 03";
+  }
+  .benefit-story[data-story-ready] .benefits {
+    position: relative;
+    gap: 12px;
+  }
+  .benefit-story[data-story-ready] .benefits li {
+    position: relative;
+    padding: 20px 20px 20px 16px;
+    border: 1px solid transparent;
+    border-left: 2px solid var(--line);
+    border-radius: 0 10px 10px 0;
+    transition:
+      background 320ms var(--curve),
+      border-color 320ms var(--curve),
+      transform 400ms var(--curve),
+      box-shadow 320ms var(--curve);
+  }
+  [data-story-step="0"] .benefits li:nth-child(1),
+  [data-story-step="1"] .benefits li:nth-child(2),
+  [data-story-step="2"] .benefits li:nth-child(3) {
+    transform: translateX(10px);
+    background: var(--sheet);
+    border-color: var(--line);
+    border-left-color: var(--spot);
+    box-shadow: var(--shadow);
+  }
+}

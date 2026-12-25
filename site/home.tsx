@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "motion/react";
 import { EASE_OUT, Icon, Reveal, SNAP_SPRING, TAP, useCopy } from "./ui";
 import { Examples } from "./examples";
@@ -198,47 +198,106 @@ function StatementBand() {
 }
 
 function Benefits() {
+  const scene = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = scene.current;
+    if (!element) return;
+    const media = matchMedia(
+      "(min-width: 900px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)",
+    );
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      if (!media.matches) return;
+      const sticky = element.firstElementChild as HTMLElement;
+      const top = parseFloat(getComputedStyle(sticky).top);
+      const distance = element.offsetHeight - sticky.offsetHeight;
+      if (distance <= 0 || !Number.isFinite(top)) return;
+      const progress = Math.max(
+        0,
+        Math.min(1, (top - element.getBoundingClientRect().top) / distance),
+      );
+      element.style.setProperty("--story-progress", String(progress));
+      element.dataset.storyStep = String(Math.min(2, Math.floor(progress * 3)));
+    };
+    const schedule = () => {
+      if (media.matches && !raf) raf = requestAnimationFrame(update);
+    };
+    const sync = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      if (media.matches) {
+        element.dataset.storyReady = "";
+        update();
+      } else {
+        delete element.dataset.storyReady;
+        delete element.dataset.storyStep;
+        element.style.removeProperty("--story-progress");
+      }
+    };
+    sync();
+    media.addEventListener("change", sync);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule, { passive: true });
+    const resize = new ResizeObserver(schedule);
+    resize.observe(element);
+    return () => {
+      resize.disconnect();
+      cancelAnimationFrame(raf);
+      media.removeEventListener("change", sync);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
   return (
-    <Reveal className="wrap section two-col" label="problem">
-      <div>
-        <h2 id="problem" className="heading-3">
-          Your tests pass.
-          <br />
-          The quickstart breaks.
-        </h2>
-        <p>
-          Rename a script and the build still passes while a new contributor
-          hits a dead command on line one. Stale checks the docs that depend on
-          your code.
-        </p>
+    <section className="benefit-story" aria-labelledby="problem" ref={scene}>
+      <div className="wrap section two-col story-sticky">
+        <div>
+          <h2 id="problem" className="heading-3">
+            Your tests pass.
+            <br />
+            The quickstart breaks.
+          </h2>
+          <p>
+            Rename a script and the build still passes while a new contributor
+            hits a dead command on line one. Stale checks the docs that depend
+            on your code.
+          </p>
+          <div className="story-progress" aria-hidden="true">
+            <div className="story-progress-track">
+              <span />
+            </div>
+            <span className="story-count" />
+          </div>
+        </div>
+        <ul className="benefits">
+          <li>
+            <Icon name="git-diff" />
+            <h3 className="title-2">Look beyond the diff</h3>
+            <p>
+              Trace a change back to docs that reference it, even when nobody
+              edited those files.
+            </p>
+          </li>
+          <li>
+            <Icon name="git-pull-request" />
+            <h3 className="title-2">Keep the review focused</h3>
+            <p>
+              Compare revisions to separate new breaks from issues already on
+              the base branch.
+            </p>
+          </li>
+          <li>
+            <Icon name="file-arrow-down" />
+            <h3 className="title-2">Go straight to the fix</h3>
+            <p>
+              Jump to the exact line on GitHub. Download a patch when available
+              and review locally.
+            </p>
+          </li>
+        </ul>
       </div>
-      <ul className="benefits">
-        <li>
-          <Icon name="git-diff" />
-          <h3 className="title-2">Look beyond the diff</h3>
-          <p>
-            Trace a change back to docs that reference it, even when nobody
-            edited those files.
-          </p>
-        </li>
-        <li>
-          <Icon name="git-pull-request" />
-          <h3 className="title-2">Keep the review focused</h3>
-          <p>
-            Compare revisions to separate new breaks from issues already on the
-            base branch.
-          </p>
-        </li>
-        <li>
-          <Icon name="file-arrow-down" />
-          <h3 className="title-2">Go straight to the fix</h3>
-          <p>
-            Jump to the exact line on GitHub. Download a patch when available
-            and review locally.
-          </p>
-        </li>
-      </ul>
-    </Reveal>
+    </section>
   );
 }
 
