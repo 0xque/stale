@@ -1,4 +1,5 @@
 import { createRoot, hydrateRoot } from "react-dom/client";
+import "lenis/dist/lenis.css";
 import { App } from "./app";
 import "./styles.css";
 

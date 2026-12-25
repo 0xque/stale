@@ -1,5 +1,6 @@
 import { Fragment, useState, useEffect, useRef } from "react";
-import { Icon, Reveal, useCopy } from "./ui";
+import { motion } from "motion/react";
+import { EASE_OUT, Icon, Reveal, SNAP_SPRING, TAP, useCopy } from "./ui";
 import { Examples } from "./examples";
 import { Scanner } from "./scanner";
 
@@ -16,22 +17,43 @@ function Snippet({
   code: string;
 }) {
   const copy = useCopy();
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
   return (
     <div className="snippet">
       <pre className="body-6">
         <code id={id}>{code}</code>
       </pre>
-      <button
+      <motion.button
         type="button"
-        className="icon-button"
+        className={
+          copied ? "icon-button copy-btn is-copied" : "icon-button copy-btn"
+        }
         aria-label={"Copy " + label}
         data-copy={id}
-        onClick={() =>
-          copy(code, id === "workflow" ? "Workflow copied" : "Command copied")
-        }
+        whileTap={TAP}
+        onClick={async () => {
+          const ok = await copy(
+            code,
+            id === "workflow" ? "Workflow copied" : "Command copied",
+          );
+          if (ok) setCopied(true);
+        }}
       >
-        <Icon name="copy" small />
-      </button>
+        <motion.span
+          key={copied ? "check" : "copy"}
+          className="icon-swap"
+          initial={{ scale: 0.72, opacity: 0.4 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SNAP_SPRING}
+        >
+          <Icon name={copied ? "check" : "copy"} small />
+        </motion.span>
+      </motion.button>
     </div>
   );
 }
@@ -48,31 +70,66 @@ jobs:
       - uses: 0xque/stale@v1`;
 
 function SetupPanel({ setup, setSetup }: SetupProps) {
+  const [switched, setSwitched] = useState(false);
+  function pick(next: Setup) {
+    if (next === setup) return;
+    setSwitched(true);
+    setSetup(next);
+  }
   return (
     <aside id="install" className="setup" aria-label="Setup">
-      <div className="switch" role="group" aria-label="Setup instructions">
-        <button
+      <div
+        className="switch has-line"
+        role="group"
+        aria-label="Setup instructions"
+      >
+        <motion.button
           className="button-sm"
           type="button"
+          whileTap={TAP}
           aria-pressed={setup === "cli"}
           aria-controls="cli"
-          onClick={() => setSetup("cli")}
+          onClick={() => pick("cli")}
         >
           <Icon name="terminal" small />
           Local CLI
-        </button>
-        <button
+          {setup === "cli" && (
+            <motion.span
+              className="tab-line"
+              layoutId="setup-line"
+              transition={SNAP_SPRING}
+              aria-hidden="true"
+            />
+          )}
+        </motion.button>
+        <motion.button
           className="button-sm"
           type="button"
+          whileTap={TAP}
           aria-pressed={setup === "action"}
           aria-controls="action"
-          onClick={() => setSetup("action")}
+          onClick={() => pick("action")}
         >
           <Icon name="github-logo" small />
           GitHub Action
-        </button>
+          {setup === "action" && (
+            <motion.span
+              className="tab-line"
+              layoutId="setup-line"
+              transition={SNAP_SPRING}
+              aria-hidden="true"
+            />
+          )}
+        </motion.button>
       </div>
-      <div id="cli" hidden={setup !== "cli"}>
+      <motion.div
+        id="cli"
+        hidden={setup !== "cli"}
+        key={setup === "cli" ? "cli-open" : "cli-closed"}
+        initial={switched && setup === "cli" ? { opacity: 0, y: 8 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, ease: EASE_OUT }}
+      >
         <h3 className="heading-6">Check a private repo</h3>
         <p className="body-6">
           Run in your Git checkout with Node.js 22.13 or newer. Once installed,
@@ -96,8 +153,15 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
         >
           Read the CLI reference
         </a>
-      </div>
-      <div id="action" hidden={setup !== "action"}>
+      </motion.div>
+      <motion.div
+        id="action"
+        hidden={setup !== "action"}
+        key={setup === "action" ? "action-open" : "action-closed"}
+        initial={switched && setup === "action" ? { opacity: 0, y: 8 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.26, ease: EASE_OUT }}
+      >
         <h3 className="heading-6">Check every pull request</h3>
         <p className="body-6">
           Save this as <code>.github/workflows/stale.yml</code>. The Action
@@ -111,7 +175,7 @@ function SetupPanel({ setup, setSetup }: SetupProps) {
         >
           Read the CI guide
         </a>
-      </div>
+      </motion.div>
     </aside>
   );
 }

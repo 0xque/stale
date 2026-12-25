@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import type { ScanResponse, ScanRequest } from "../web/types";
 import { Report, reportTitle } from "./report";
-import { Icon } from "./ui";
+import { EASE_OUT, Icon, TAP } from "./ui";
 
 type Fields = { url: string; base: string; head: string; compare: boolean };
 const empty: Fields = { url: "", base: "", head: "", compare: false };
@@ -190,55 +191,80 @@ export function Scanner() {
             value={fields.url}
             onChange={(event) => edit({ url: event.target.value })}
           />
-          <button
+          <motion.button
             type="submit"
             className="primary button-md"
             disabled={loading}
+            whileTap={TAP}
           >
             <span>{loading ? "Scanning…" : "Scan repo"}</span>
             <Icon name="arrow-right" />
-          </button>
+          </motion.button>
         </div>
         <div className="options caption-2">
           <span id="scope">No login or install</span>
-          <button
+          <motion.button
             className="button-sm"
             type="button"
             id="revision-toggle"
             aria-expanded={fields.compare}
             aria-controls="revisions"
             disabled={loading}
+            whileTap={TAP}
             onClick={() => setFields({ ...fields, compare: !fields.compare })}
           >
             <Icon name="git-diff" small />
             Compare revisions
             <Icon name="caret-down" small className="caret" />
-          </button>
+          </motion.button>
         </div>
-        <fieldset id="revisions" hidden={!fields.compare} disabled={loading}>
-          <legend className="sr">Revisions to scan</legend>
-          <p className="caption-2">
-            Use branches, tags or commits. Leave the base blank to scan one
-            revision.
-          </p>
-          {(["base", "head"] as const).map((key) => (
-            <label className="title-4" key={key} htmlFor={key}>
-              {key === "base" ? "Base" : "Head"}
-              <input
-                id={key}
-                className="body-3"
-                name={key}
-                value={fields[key]}
-                onChange={(event) => edit({ [key]: event.target.value })}
-                placeholder={key === "base" ? "Optional" : "HEAD"}
-                autoCapitalize="off"
-                spellCheck={false}
-                autoComplete="off"
-                maxLength={160}
-              />
-            </label>
-          ))}
-        </fieldset>
+        <AnimatePresence initial={false}>
+          {fields.compare && (
+            <motion.div
+              className="revisions-motion"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: EASE_OUT }}
+            >
+              <fieldset id="revisions" disabled={loading}>
+                <legend className="sr">Revisions to scan</legend>
+                <p className="caption-2">
+                  Use branches, tags or commits. Leave the base blank to scan
+                  one revision.
+                </p>
+                {(["base", "head"] as const).map((key, idx) => (
+                  <motion.label
+                    className="title-4"
+                    key={key}
+                    htmlFor={key}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: 0.24,
+                      delay: 0.05 + idx * 0.05,
+                      ease: EASE_OUT,
+                    }}
+                  >
+                    {key === "base" ? "Base" : "Head"}
+                    <input
+                      id={key}
+                      className="body-3"
+                      name={key}
+                      value={fields[key]}
+                      onChange={(event) => edit({ [key]: event.target.value })}
+                      placeholder={key === "base" ? "Optional" : "HEAD"}
+                      autoCapitalize="off"
+                      spellCheck={false}
+                      autoComplete="off"
+                      maxLength={160}
+                    />
+                  </motion.label>
+                ))}
+              </fieldset>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <noscript>
           <p>
             Enable JavaScript to scan online, or{" "}

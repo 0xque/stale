@@ -1,16 +1,54 @@
 import { useState, useRef, useEffect } from "react";
-import { ThemeButton, ClipboardProvider, Icon } from "./ui";
+import Lenis from "lenis";
+import { MotionConfig, motion } from "motion/react";
+import { ThemeButton, ClipboardProvider, Icon, SNAP_SPRING } from "./ui";
 import { Home, type Setup } from "./home";
 import { AuxiliaryPage } from "./auxiliary";
 
 type Page = "home" | "privacy" | "terms" | "404";
 
+const navItems = [
+  { href: "#how", label: "How it works" },
+  { href: "#install", label: "Setup", setup: true },
+  { href: "#faq", label: "FAQ" },
+] as const;
+
 export function App({ page }: { page: Page }) {
   const home = page === "home";
   const [setup, setSetup] = useState<Setup>("cli");
   const [open, setOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const first = useRef<HTMLAnchorElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
+  const lenisRef = useRef<Lenis | null>(null);
+
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    function setupLenis() {
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+      if (media.matches) return;
+      lenisRef.current = new Lenis({
+        autoRaf: true,
+        lerp: 0.1,
+        smoothWheel: true,
+        anchors: { offset: -88 },
+      });
+    }
+    setupLenis();
+    media.addEventListener("change", setupLenis);
+    return () => {
+      media.removeEventListener("change", setupLenis);
+      lenisRef.current?.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (open) lenisRef.current?.stop();
+    else lenisRef.current?.start();
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     first.current?.focus();
@@ -32,7 +70,7 @@ export function App({ page }: { page: Page }) {
     };
   }, [open]);
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <a className="skip title-3" href="#main" inert={open}>
         Skip to content
       </a>
@@ -50,18 +88,45 @@ export function App({ page }: { page: Page }) {
             className="title-4"
             aria-label="Main"
             id="menu"
+            data-lenis-prevent=""
             onClick={() => setOpen(false)}
+            onMouseLeave={() => setHoveredNav(null)}
           >
-            <a ref={first} href="#how">
-              How it works
-            </a>
-            <a href="#install" onClick={() => setSetup("cli")}>
-              Setup
-            </a>
-            <a href="#faq">FAQ</a>
-            <a href="https://github.com/0xque/stale">
+            {navItems.map((item, i) => (
+              <a
+                key={item.href}
+                ref={i === 0 ? first : undefined}
+                href={item.href}
+                onMouseEnter={() => setHoveredNav(item.href)}
+                onFocus={() => setHoveredNav(item.href)}
+                onClick={"setup" in item ? () => setSetup("cli") : undefined}
+              >
+                {hoveredNav === item.href && (
+                  <motion.span
+                    className="nav-pill-hover"
+                    layoutId="nav-hover"
+                    transition={SNAP_SPRING}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{item.label}</span>
+              </a>
+            ))}
+            <a
+              href="https://github.com/0xque/stale"
+              onMouseEnter={() => setHoveredNav("github")}
+              onFocus={() => setHoveredNav("github")}
+            >
+              {hoveredNav === "github" && (
+                <motion.span
+                  className="nav-pill-hover"
+                  layoutId="nav-hover"
+                  transition={SNAP_SPRING}
+                  aria-hidden="true"
+                />
+              )}
               <Icon name="github-logo" />
-              GitHub
+              <span>GitHub</span>
               <Icon name="arrow-up-right" small />
             </a>
           </nav>
@@ -128,6 +193,6 @@ export function App({ page }: { page: Page }) {
           Terms
         </a>
       </footer>
-    </>
+    </MotionConfig>
   );
 }

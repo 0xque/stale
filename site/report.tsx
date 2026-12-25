@@ -1,6 +1,7 @@
 import { useState, useRef, useMemo, useEffect, type Ref } from "react";
+import { motion } from "motion/react";
 import type { ScanResponse, ScanFinding, ScanReference } from "../web/types";
-import { Icon, useCopy } from "./ui";
+import { EASE_OUT, Icon, SNAP_SPRING, TAP, useCopy } from "./ui";
 
 type Snapshot = { repo: string; sha: string };
 type ReportProps = { data: ScanResponse };
@@ -166,7 +167,7 @@ function Dependencies({ data }: ReportProps) {
             {count(links.length, "reference")} in{" "}
             {count(new Set(links.map((link) => link.path)).size, "document")}
           </p>
-          <ul className="dependencies">
+          <ul className="dependencies" data-lenis-prevent="">
             {links.map((link, index) => (
               <li className="body-6" key={index}>
                 <Line data={data} path={link.path} line={link.line} />
@@ -212,7 +213,14 @@ function Finding({
         ? "New"
         : "Confirmed";
   return (
-    <article className="finding body-6" ref={ref} tabIndex={-1}>
+    <motion.article
+      className="finding body-6"
+      ref={ref}
+      tabIndex={-1}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: EASE_OUT }}
+    >
       <Line data={data} path={item.path} line={item.line} />
       <div className="caption-2 issue-info">
         <span className={existing || review ? "" : "bad"}>{label}</span>
@@ -225,7 +233,7 @@ function Finding({
           Source · <Line data={data} {...item.source} />
         </p>
       )}
-    </article>
+    </motion.article>
   );
 }
 function Findings({ data }: ReportProps) {
@@ -279,6 +287,12 @@ function Findings({ data }: ReportProps) {
 
 function Actions({ data: { repo, sha, baseSha, patch } }: ReportProps) {
   const copy = useCopy();
+  const [done, setDone] = useState<"link" | "badge" | null>(null);
+  useEffect(() => {
+    if (!done) return;
+    const timer = setTimeout(() => setDone(null), 1600);
+    return () => clearTimeout(timer);
+  }, [done]);
   function share() {
     const query = baseSha
       ? new URLSearchParams({ base: baseSha, head: sha })
@@ -286,7 +300,9 @@ function Actions({ data: { repo, sha, baseSha, patch } }: ReportProps) {
     return copy(
       location.origin + "/scan/" + repo + "?" + query,
       "Scan link copied",
-    );
+    ).then((ok) => {
+      if (ok) setDone("link");
+    });
   }
   function copyBadge() {
     const badge = location.origin + "/api/badge?repo=" + repo + "&ref=" + sha;
@@ -294,7 +310,9 @@ function Actions({ data: { repo, sha, baseSha, patch } }: ReportProps) {
     return copy(
       "[![Stale docs](" + badge + ")](" + single + ")",
       "Badge Markdown copied for " + sha.slice(0, 7),
-    );
+    ).then((ok) => {
+      if (ok) setDone("badge");
+    });
   }
   function download() {
     if (!patch) return;
@@ -308,19 +326,41 @@ function Actions({ data: { repo, sha, baseSha, patch } }: ReportProps) {
   }
   return (
     <div className="actions">
-      <button type="button" className="button-sm" onClick={share}>
-        <Icon name="link-simple" small />
-        Copy scan link
-      </button>
-      <button
+      <motion.button
         type="button"
-        className="button-sm"
+        className={done === "link" ? "button-sm is-copied" : "button-sm"}
+        whileTap={TAP}
+        onClick={share}
+      >
+        <motion.span
+          key={done === "link" ? "ok" : "idle"}
+          className="icon-swap"
+          initial={{ scale: 0.72, opacity: 0.4 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SNAP_SPRING}
+        >
+          <Icon name={done === "link" ? "check" : "link-simple"} small />
+        </motion.span>
+        Copy scan link
+      </motion.button>
+      <motion.button
+        type="button"
+        className={done === "badge" ? "button-sm is-copied" : "button-sm"}
+        whileTap={TAP}
         onClick={copyBadge}
         title="Badge for the head commit only"
       >
-        <Icon name="copy" small />
+        <motion.span
+          key={done === "badge" ? "ok" : "idle"}
+          className="icon-swap"
+          initial={{ scale: 0.72, opacity: 0.4 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={SNAP_SPRING}
+        >
+          <Icon name={done === "badge" ? "check" : "copy"} small />
+        </motion.span>
         Copy README badge
-      </button>
+      </motion.button>
       {patch && (
         <button type="button" className="button-sm" onClick={download}>
           <Icon name="file-arrow-down" small />
@@ -372,7 +412,12 @@ export function Report({ data, reset }: ReportProps & { reset: () => void }) {
   if (baseSha) metrics.push(count(existing, "existing issue"));
   if (suppressed) metrics.push(format(suppressed) + " suppressed");
   return (
-    <article className="report">
+    <motion.article
+      className="report"
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.34, ease: EASE_OUT }}
+    >
       <div className="revision caption-1">
         {repo}
         {pr && (
@@ -411,6 +456,6 @@ export function Report({ data, reset }: ReportProps & { reset: () => void }) {
       <Coverage coverage={coverage} />
       <Dependencies data={data} />
       <Findings data={data} />
-    </article>
+    </motion.article>
   );
 }
