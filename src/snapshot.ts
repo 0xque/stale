@@ -395,6 +395,10 @@ export class Snapshot {
   readonly files: string[];
   readonly entries: Map<string, Entry>;
   private readonly directoryNames = new Set<string>();
+  private readonly spellings = new Map<
+    string,
+    Map<string, string | undefined>
+  >();
   private readonly blobs = new Map<string, string | undefined>();
   private readonly texts = new Map<string, string | undefined>();
   private readonly reads = new Map<string, string>();
@@ -466,6 +470,28 @@ export class Snapshot {
     }
   }
 
+  // realpath can echo the caller's spelling on a case-insensitive volume.
+  // Consult directory entries only when the disk and the inventory disagree.
+  private diskSpelling(parts: string[]) {
+    let parent = "";
+    for (const part of parts) {
+      let names = this.spellings.get(parent);
+      if (!names) {
+        names = new Map();
+        for (const name of readdirSync(join(this.root, parent))) {
+          const key = name.toLowerCase();
+          names.set(key, names.has(key) ? undefined : name);
+        }
+        this.spellings.set(parent, names);
+      }
+      const name = names.get(part.toLowerCase());
+      if (!name) return;
+      parent = parent ? parent + "/" + name : name;
+      if (!this.directoryNames.has(parent) && !this.entries.has(parent)) return;
+    }
+    return parent;
+  }
+
   lookup(path: string): "present" | "absent" | "unknown" {
     if (path === ".") return "present";
     if (!safePath(path) || protectedPath(path) || generatedPath(path))
@@ -485,18 +511,8 @@ export class Snapshot {
       const info = physical(this.root, path);
       if (info) {
         if (info.isSymbolicLink()) return "unknown";
-        const canonical = relative(
-          this.root,
-          realpathSync(join(this.root, path)),
-        )
-          .split(sep)
-          .join("/");
-        if (
-          canonical !== path &&
-          canonical.toLowerCase() === path.toLowerCase() &&
-          (this.entries.has(canonical) || this.directoryNames.has(canonical))
-        )
-          return "absent";
+        const canonical = this.diskSpelling(parts);
+        if (canonical && canonical !== path) return "absent";
         return "unknown";
       }
       if (this.kind === "worktree" && this.git!.ignored(path)) return "unknown";

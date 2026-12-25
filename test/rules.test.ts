@@ -62,6 +62,29 @@ test("images respect reference definitions, explicit case, HTML, MDX, fragments 
   ]);
 });
 
+test("path spelling follows the tracked tree across nested directories and skips ignored files", () => {
+  init(root);
+  files({
+    ".gitignore": "Guide/private.md\n",
+    "README.md":
+      "[A](guide/intro.md)\n[B](GUIDE/Intro.md)\n[C](Guide/private.md)\n",
+    "Guide/Intro.md": "# Welcome\n",
+    "Guide/private.md": "# Local only\n",
+  });
+  commit(root, "Document a guide");
+  const report = scan({ repairs: true });
+  expect(report.coverage.unchecked).toBe(1);
+  expect(report.findings).toMatchObject([
+    { ruleId: "file.case-mismatch", classification: "confirmed" },
+    { ruleId: "file.case-mismatch", classification: "confirmed" },
+    { classification: "unchecked" },
+  ]);
+  expect(report.repairs?.[0]?.lines.map((edit) => edit.after)).toEqual([
+    "[A](Guide/Intro.md)",
+    "[B](Guide/Intro.md)",
+  ]);
+});
+
 test("checks explicitly imported snippet regions and line ranges, ignoring literal examples", () => {
   files({
     "docs/page.md": [
