@@ -106,6 +106,27 @@ try {
     await page.goto(origin);
     await page.locator("#themebtn[aria-label^='Switch to']").waitFor();
     await accessible(page);
+    const theme = page.locator("#themebtn");
+    const originalTheme = await page.locator("html").getAttribute("data-theme");
+    const oppositeTheme = originalTheme === "light" ? "dark" : "light";
+    assert.equal(await theme.locator(".q-theme-disc").count(), 1);
+    await theme.focus();
+    await theme.press("Enter");
+    await page.locator(`html[data-theme="${oppositeTheme}"]`).waitFor();
+    assert.equal(
+      await theme.getAttribute("aria-label"),
+      "Switch to " + originalTheme + " theme",
+    );
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("stale-theme")),
+      oppositeTheme,
+    );
+    await accessible(page);
+    await page.reload();
+    await page.locator(`html[data-theme="${oppositeTheme}"]`).waitFor();
+    await theme.click();
+    await page.locator(`html[data-theme="${originalTheme}"]`).waitFor();
+    assert.equal(await page.locator("html.stale-theme-reveal").count(), 0);
     const repo = page.locator("#repo");
     await repo.fill("https://example.invalid/test/demo");
     await page.locator("#scan [type=submit]").click();
@@ -156,6 +177,32 @@ try {
     await ctx.close();
     console.log("Scanner, layout and accessibility passed at " + width + "px.");
   }
+  const animatedContext = await browser.newContext({
+    colorScheme: "light",
+    reducedMotion: "no-preference",
+  });
+  const animatedPage = await animatedContext.newPage();
+  animatedPage.on("pageerror", (e) => errors.push(e.message));
+  await animatedPage.goto(origin);
+  await animatedPage
+    .locator("#themebtn[aria-label='Switch to dark theme']")
+    .waitFor();
+  const supportsTransition = await animatedPage.evaluate(() =>
+    Boolean(document.startViewTransition),
+  );
+  await animatedPage.locator("#themebtn").click();
+  if (supportsTransition)
+    await animatedPage.locator("html.stale-theme-reveal").waitFor();
+  await animatedPage.locator('html[data-theme="dark"]').waitFor();
+  await animatedPage
+    .locator("html.stale-theme-reveal")
+    .waitFor({ state: "detached" });
+  await animatedPage.locator("#themebtn").click();
+  await animatedPage.locator('html[data-theme="light"]').waitFor();
+  await animatedPage
+    .locator("html.stale-theme-reveal")
+    .waitFor({ state: "detached" });
+  await animatedContext.close();
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
