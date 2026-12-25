@@ -1,3 +1,4 @@
+import { suggest } from "./suggestions.mjs";
 const marker = "<!-- 0xque/stale:report -->";
 
 // Keep repository text inside code spans, even for Markdown filenames.
@@ -82,7 +83,7 @@ export async function updateComment(report, env, token, request = fetch) {
           Authorization: "Bearer " + token,
           "Content-Type": "application/json",
         },
-        body: body && JSON.stringify({ body }),
+        body: body && JSON.stringify(body),
       },
     );
     if (!response.ok) throw new Error("GitHub API error");
@@ -110,8 +111,21 @@ export async function updateComment(report, env, token, request = fetch) {
     GITHUB_SERVER_URL + "/" + GITHUB_REPOSITORY,
     STALE_HEAD,
   );
-  if (previous?.body === body) return;
+  const repairs =
+    env.STALE_SUGGESTIONS === "false" ? [] : (report.repairs ?? []);
+  if (previous?.body === body && !repairs.length) return;
   if ((await api("/pulls/" + STALE_PR)).head.sha !== STALE_HEAD) return;
-  if (previous) await api("/issues/comments/" + previous.id, "PATCH", body);
-  else await api("/issues/" + STALE_PR + "/comments", "POST", body);
+  if (!previous)
+    await api("/issues/" + STALE_PR + "/comments", "POST", { body });
+  else if (previous.body !== body)
+    await api("/issues/comments/" + previous.id, "PATCH", { body });
+  if (repairs.length) {
+    try {
+      await suggest(api, STALE_PR, STALE_HEAD, repairs);
+    } catch {
+      console.warn(
+        "::warning::Stale could not post inline suggestions. See the PR report for the broken lines.",
+      );
+    }
+  }
 }

@@ -1,33 +1,65 @@
-# Rules
+# What Stale checks
 
-## `file.link-missing`
+Run `stale rules` for the installed rule list and `stale explain RULE` for a repair hint. A current scan checks one snapshot. A comparison can also prove removals and tell existing findings from new ones. Stale leaves uncertain evidence unchecked. See [configuration](configuration.md) to adjust severity or suppress a specific reference.
 
-Checks relative Markdown links and reference-style links against a case-sensitive snapshot inventory. It recognizes files and directory prefixes. Queries are ignored. Extensionless relative links also try Markdown and MDX pages and directory indexes.
+## Links and snippets
 
-## `heading.missing`
+| Rule                         | What establishes a problem                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `file.link-missing`          | A local Markdown destination or snippet file is absent. Reference links resolve through their definitions. Extensionless links also try Markdown, MDX and index pages.   |
+| `file.image-missing`         | A relative image destination, Markdown image reference or literal HTML or MDX image source is missing.                                                                   |
+| `file.case-mismatch`         | A path differs in case from exactly one indexed regular file. Paths use repository spelling even on case-insensitive systems.                                            |
+| `heading.missing`            | A fragment is absent from the Markdown heading and anchor inventory. GitHub slugs, duplicate suffixes, static HTML IDs and names, and trailing custom IDs are supported. |
+| `nav.page-missing`           | A literal page in Mintlify, Nextra or Fumadocs navigation has no local source. Stale reads docs.json, mint.json, _meta.json and meta.json.                               |
+| `file.path-removed`          | An inline repository path such as `src/auth.ts` named a regular file in the base that is now absent.                                                                     |
+| `snippet.region-missing`     | A snippet import such as `<<< @/src/example.ts#setup` names a missing region.                                                                                            |
+| `snippet.line-range-invalid` | An explicitly imported snippet requests invalid lines. Stale understands numbered ranges such as `{2-5,8}` and include ranges such as `{2,5}`.                           |
 
-Fragment-only and cross-page links use GitHub heading slugs, including duplicate suffixes. Static HTML anchors with quoted id or name attributes and trailing heading IDs such as `{#custom-id}` also count. For other clean routes, [configure a source mapping](configuration.md#site-routes). Root-relative links require a mapping. Unavailable heading inventories and dynamic identifiers can leave a fragment unchecked. Rendered JSX, generator plugins and custom slug algorithms are outside scope.
+Queries on links do not change the target. External URLs stay outside the scan. Root-relative links need a [site route](configuration.md#site-routes). Generated files, dynamic MDX and ambiguous mappings can leave a result unchecked. [Link repair](cli.md#fix-links) requires stronger evidence than a missing-file report.
 
-## `nav.page-missing`
+## Packages and commands
 
-Checks Mintlify navigation page arrays in `docs.json` and `mint.json`, Nextra page keys in `_meta.json` and Fumadocs `meta.json` pages. Slugs resolve relative to the manifest, including Markdown and MDX index pages. Folder entries, external links and generator directives do not establish a missing page.
+| Rule                      | What establishes a problem                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `script.missing`          | A literal npm, pnpm, Yarn or Bun script invocation names an undeclared script in an identifiable package.                                              |
+| `workspace.missing`       | A literal pnpm filter names no package in a statically declared workspace inventory.                                                                   |
+| `package.install-removed` | An install example still names a unique local package that existed in the base and disappeared or changed name. External packages are never looked up. |
+| `package.bin-removed`     | An example invokes a binary that the root package declared in the base and no longer declares.                                                         |
+| `cli.command-removed`     | A literal Commander or yargs subcommand disappeared from the same static parser.                                                                       |
+| `cli.flag-missing`        | A long flag before the argument separator disappeared from a previously known parser.                                                                  |
+| `cli.default-changed`     | An explicit default such as `--timeout (default: 30)` disagrees with a unique literal declaration in a single package binary.                          |
+| `node.version-mismatch`   | A documented minimum such as “Requires Node.js 18+” falls outside a valid engines.node range in the nearest package.                                   |
+| `license.mismatch`        | A literal license label or license section disagrees with the nearest package's simple SPDX identifier.                                                |
 
-## `file.path-removed`
+Commands can appear in shell fences, console lines with a dollar prompt and inline code. Stale recognizes common script shorthands, literal npm prefixes and simple directory changes. A configured workspace scope or explicit directory takes precedence. An explicit npm run in a named package can resolve independently of a sibling package. Ambiguous root commands, optional scripts, Bun built-ins and dynamic shell syntax can remain unchecked.
 
-Inline code such as `src/foo.ts` names a repository-relative file. Only a regular file in the Git base that is absent in the head can produce a removal finding. A standalone scan has no removal evidence.
+Binary checks use the root package's literal bin entry. Stale can read Node util.parseArgs, Commander and yargs declarations in that entry. It never follows arbitrary wrappers or executes a parser. A flag or command removal requires a matching declaration in the comparison base. Dynamic option sets and ambiguous defaults do not establish a contradiction.
 
-## `script.missing`
+## Code and configuration
 
-Stale checks literal run commands from npm, pnpm, Yarn and Bun, npm test and start, and common script shorthands such as pnpm build and yarn lint. Use explicit run syntax for custom names. Console fences require a dollar prompt. A literal npm prefix selects a directory. A matching cd immediately after git clone selects the repository root, including in a simple chain joined by &&. A literal cd into a repository package selects its manifest. Otherwise Stale uses configured workspace scope or the nearest unambiguous package manifest. If an inferred nested package lacks a script declared at the root or in a known workspace, the command stays unchecked. Explicit directories and configured scopes remain authoritative. It leaves binary resolution, Bun built-ins, optional scripts, dynamic syntax, other directory changes and implicit npm start with server.js unchecked. Use verbose output to inspect skipped examples.
+| Rule                     | What establishes a problem                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `api.export-removed`     | A static import names an unavailable public export in a resolvable local package.                                           |
+| `api.signature-changed`  | A direct call to a named TypeScript import supplies too many or too few arguments for a single supported declaration.       |
+| `env.variable-missing`   | A variable in an env or dotenv fence, or a literal process.env reference, is absent from a closed local environment schema. |
+| `config.key-missing`     | A documented configuration key is excluded by a closed local JSON schema.                                                   |
+| `schema.example-invalid` | A JSON example violates a supported constraint in the schema it explicitly references.                                      |
 
-## `api.export-removed`
+Static imports in JS and TS fences and MDX module declarations can resolve through local packages, exact export subpaths, source entry points, aliases and re-exports. Flat import, require and default branches are supported. Use [entrypoint mappings](configuration.md) when a package ships generated output. Unresolved imports, unsupported compiler settings, export patterns and ambiguous type-only exports can prevent a conclusion. Call checks cover direct top-level calls, optional parameters, defaults and simple rest arrays. They skip overloads and spread arguments.
 
-Checks static ES imports in JavaScript and TypeScript fences and MDX module declarations. MDX is parsed without evaluating JSX or loading components. Invalid MDX is reported as unchecked. Stale indexes the root package and npm workspaces by exact manifest name. It supports source `main` entries, exact `exports` subpaths, and flat ordered `import` / `require` / `default` branches. A mapping can select a source entry explicitly. CommonJS, package export patterns, packages outside the local inventory, missing generated outputs, plugins, unsupported compiler configurations, unresolved graphs and external source-module dependencies leave analysis unchecked. A flat conditional entry with unknown condition keys also stays unchecked.
+Stale looks for env.schema.json, config/env.schema.json or an unambiguous strict Zod declaration in env.ts or src/env.ts that parses process.env. It never reads environment files. For inline configuration paths it looks for config.schema.json or schema/config.schema.json. The closest unambiguous schema wins.
 
-The compiler checks aliases, relative barrels, default ES exports, and explicit type-only exports in the supported graph. A TypeScript import without namespace evidence is unchecked when its only matching public export is type-only. This check concerns the named source API. It does not validate package tarball contents or call signatures.
+For a JSON object example, place a repository-local path in the fence metadata, such as `json schema=../config.schema.json`, or set the object's `$schema` property. Paths resolve from the document. Stale checks primitive types, required properties, closed keys, primitive enum and const values, nested properties and items, numeric bounds, string lengths and array sizes. Remote references, regex patterns and composite schemas are outside this subset. A wrong value points to its source line. A missing required key points to the containing object.
 
-## `cli.flag-missing`
+## Services and automation
 
-Stale matches literal long options before the `--` separator in shell fences and inline commands. The command must name a root package.json binary directly or through npx. A check requires a static declaration in the Git base and its absence in the same parser family at head. A scan alone cannot prove removal.
+| Rule                     | What establishes a problem                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `api.endpoint-removed`   | An explicit HTTP operation has no matching path in the nearest unambiguous OpenAPI or Swagger file.    |
+| `api.method-changed`     | The path exists but its declared HTTP methods exclude the documented one.                              |
+| `docker.service-missing` | A literal Docker Compose command selects a service absent from the local Compose file.                 |
+| `docker.port-mismatch`   | An explicitly named service's documented localhost port conflicts with its static published TCP ports. |
+| `make.target-missing`    | A make command names an absent target in a simple, literal Makefile.                                   |
+| `action.input-removed`   | A workflow example sets an input missing from the referenced local Action's metadata.                  |
 
-Supported forms include literal Node util.parseArgs option objects, Commander option and requiredOption strings, and yargs option calls and options objects in the bin entry itself. Stale does not load modules, follow wrappers, infer subcommand scopes or emulate runtime aliases. Missing entry files, unsupported parsers and dynamic option keys remain unchecked. Use verbose output for details.
+HTTP examples include method and path lines in HTTP fences, inline operations and simple localhost curl calls. Static server prefixes and whole path parameters are supported. Compose overrides, dynamic ports, Makefile includes and templated declarations can prevent a check. Action examples must point to the local checkout, a local subdirectory or the repository identified by the root package manifest.

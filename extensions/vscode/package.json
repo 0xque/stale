@@ -1,0 +1,68 @@
+{
+  "name": "stale",
+  "publisher": "0xque",
+  "version": "0.3.0",
+  "displayName": "Stale",
+  "description": "Find broken documentation lines in Markdown and MDX using the local Stale scanner.",
+  "icon": "icon.png",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xque/stale.git"
+  },
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "main": "./extension.cjs",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown",
+    "onLanguage:mdx"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "stale.scan",
+        "category": "Stale",
+        "title": "Scan Documentation"
+      },
+      {
+        "command": "stale.check",
+        "category": "Stale",
+        "title": "Check for Regressions"
+      }
+    ],
+    "configuration": {
+      "title": "Stale",
+      "properties": {
+        "stale.scanOnSave": {
+          "type": "boolean",
+          "default": true,
+          "scope": "resource",
+          "description": "Scan when a Markdown or MDX document opens and after saving changes in the workspace."
+        }
+      }
+    }
+  },
+  "files": [
+    "engine.cjs",
+    "extension.cjs",
+    "icon.png",
+    "ThirdPartyNotices.txt",
+    "LICENSE",
+    "README.md"
+  ]
+}

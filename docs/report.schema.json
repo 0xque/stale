@@ -120,10 +120,186 @@
     "elapsedMs": {
       "type": "integer",
       "minimum": 0
+    },
+    "incremental": {
+      "type": "object",
+      "required": ["documentsReused", "claimsReused"],
+      "properties": {
+        "documentsReused": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "claimsReused": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "span", "ruleId", "state", "message", "evidence"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "span": {
+            "$ref": "#/$defs/span"
+          },
+          "ruleId": {
+            "$ref": "#/$defs/ruleId"
+          },
+          "state": {
+            "enum": ["valid", "invalid", "unchecked"]
+          },
+          "message": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "repairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "digest", "patch", "lines"],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "patch": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["line", "before", "after"],
+              "properties": {
+                "line": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "before": {
+                  "type": "string"
+                },
+                "after": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "marker"],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "marker": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "trace": {
+      "type": "object",
+      "required": [
+        "commit",
+        "subject",
+        "path",
+        "line",
+        "ruleId",
+        "reason",
+        "message"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ruleId": {
+          "$ref": "#/$defs/ruleId"
+        },
+        "reason": {
+          "enum": ["introduced", "regression"]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false,
   "$defs": {
+    "ruleId": {
+      "enum": [
+        "file.image-missing",
+        "file.case-mismatch",
+        "snippet.region-missing",
+        "snippet.line-range-invalid",
+        "api.signature-changed",
+        "cli.command-removed",
+        "cli.default-changed",
+        "package.bin-removed",
+        "package.install-removed",
+        "workspace.missing",
+        "node.version-mismatch",
+        "license.mismatch",
+        "make.target-missing",
+        "docker.service-missing",
+        "docker.port-mismatch",
+        "action.input-removed",
+        "env.variable-missing",
+        "config.key-missing",
+        "schema.example-invalid",
+        "api.endpoint-removed",
+        "api.method-changed",
+        "file.link-missing",
+        "nav.page-missing",
+        "heading.missing",
+        "file.path-removed",
+        "cli.flag-missing",
+        "script.missing",
+        "api.export-removed"
+      ]
+    },
     "snapshot": {
       "type": "object",
       "required": ["id", "kind"],
@@ -192,38 +368,41 @@
         "rules": {
           "type": "object",
           "required": [
+            "file.image-missing",
+            "file.case-mismatch",
+            "snippet.region-missing",
+            "snippet.line-range-invalid",
+            "api.signature-changed",
+            "cli.command-removed",
+            "cli.default-changed",
+            "package.bin-removed",
+            "package.install-removed",
+            "workspace.missing",
+            "node.version-mismatch",
+            "license.mismatch",
+            "make.target-missing",
+            "docker.service-missing",
+            "docker.port-mismatch",
+            "action.input-removed",
+            "env.variable-missing",
+            "config.key-missing",
+            "schema.example-invalid",
+            "api.endpoint-removed",
+            "api.method-changed",
             "file.link-missing",
-            "script.missing",
-            "api.export-removed",
             "nav.page-missing",
             "heading.missing",
             "file.path-removed",
-            "cli.flag-missing"
+            "cli.flag-missing",
+            "script.missing",
+            "api.export-removed"
           ],
-          "properties": {
-            "file.link-missing": {
-              "$ref": "#/$defs/ruleCounts"
-            },
-            "script.missing": {
-              "$ref": "#/$defs/ruleCounts"
-            },
-            "api.export-removed": {
-              "$ref": "#/$defs/ruleCounts"
-            },
-            "nav.page-missing": {
-              "$ref": "#/$defs/ruleCounts"
-            },
-            "heading.missing": {
-              "$ref": "#/$defs/ruleCounts"
-            },
-            "file.path-removed": {
-              "$ref": "#/$defs/ruleCounts"
-            },
-            "cli.flag-missing": {
-              "$ref": "#/$defs/ruleCounts"
-            }
+          "propertyNames": {
+            "$ref": "#/$defs/ruleId"
           },
-          "additionalProperties": false
+          "additionalProperties": {
+            "$ref": "#/$defs/ruleCounts"
+          }
         }
       },
       "additionalProperties": false
@@ -306,7 +485,7 @@
               "type": "string"
             },
             "mode": {
-              "enum": ["path", "nav"]
+              "enum": ["path", "nav", "image", "snippet"]
             },
             "target": {
               "type": "string"
@@ -360,6 +539,10 @@
             },
             "namespace": {
               "enum": ["type", "value", "unknown"]
+            },
+            "arity": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "additionalProperties": false
@@ -394,21 +577,77 @@
               "$ref": "#/$defs/span"
             },
             "ruleId": {
-              "enum": [
-                "file.link-missing",
-                "script.missing",
-                "api.export-removed",
-                "nav.page-missing",
-                "heading.missing",
-                "file.path-removed",
-                "cli.flag-missing"
-              ]
+              "$ref": "#/$defs/ruleId"
             },
             "reason": {
               "type": "string"
             },
             "identity": {
               "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "span", "ruleId", "subject"],
+          "properties": {
+            "kind": {
+              "const": "contract"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "ruleId": {
+              "enum": [
+                "cli.command-removed",
+                "cli.default-changed",
+                "package.bin-removed",
+                "package.install-removed",
+                "workspace.missing",
+                "node.version-mismatch",
+                "license.mismatch",
+                "make.target-missing",
+                "docker.service-missing",
+                "docker.port-mismatch",
+                "action.input-removed",
+                "env.variable-missing",
+                "config.key-missing",
+                "schema.example-invalid",
+                "api.endpoint-removed",
+                "api.method-changed"
+              ]
+            },
+            "subject": {
+              "type": "string"
+            },
+            "scope": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "span", "target"],
+          "properties": {
+            "kind": {
+              "const": "snippet"
+            },
+            "span": {
+              "$ref": "#/$defs/span"
+            },
+            "target": {
+              "type": "string"
+            },
+            "region": {
+              "type": "string"
+            },
+            "range": {
+              "type": "string"
+            },
+            "include": {
+              "type": "boolean"
             }
           },
           "additionalProperties": false
@@ -429,15 +668,7 @@
       ],
       "properties": {
         "ruleId": {
-          "enum": [
-            "file.link-missing",
-            "script.missing",
-            "api.export-removed",
-            "nav.page-missing",
-            "heading.missing",
-            "file.path-removed",
-            "cli.flag-missing"
-          ]
+          "$ref": "#/$defs/ruleId"
         },
         "fingerprint": {
           "type": "string",

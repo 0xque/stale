@@ -9,7 +9,100 @@ import {
   type Snapshot,
 } from "./snapshot.js";
 
+export const contractRules = {
+  "cli.command-removed": {
+    description: "A literal CLI subcommand was removed.",
+    fix: "Use a declared subcommand or restore its implementation.",
+  },
+  "cli.default-changed": {
+    description: "A documented option default contradicts its declaration.",
+    fix: "Update the documented default or the parser.",
+  },
+  "package.bin-removed": {
+    description: "A documented executable was removed from the package.",
+    fix: "Update the example or restore the bin entry.",
+  },
+  "package.install-removed": {
+    description: "An install example names a removed local package.",
+    fix: "Update the package name or restore the workspace.",
+  },
+  "workspace.missing": {
+    description: "A literal filter names a missing workspace.",
+    fix: "Select a declared workspace by its package name.",
+  },
+  "node.version-mismatch": {
+    description:
+      "The documented minimum Node version is outside the supported range.",
+    fix: "Align the prerequisite with engines.node.",
+  },
+  "license.mismatch": {
+    description: "A license label disagrees with the package manifest.",
+    fix: "Check the declared license and update the conflicting label.",
+  },
+  "make.target-missing": {
+    description: "A documented target is absent from a static Makefile.",
+    fix: "Update the make command or restore the target.",
+  },
+  "docker.service-missing": {
+    description: "A Compose example names an undeclared service.",
+    fix: "Use a service from the Compose file.",
+  },
+  "docker.port-mismatch": {
+    description: "A documented host port disagrees with the Compose mapping.",
+    fix: "Use the published host port for the service.",
+  },
+  "action.input-removed": {
+    description: "A workflow example sets an undeclared local Action input.",
+    fix: "Use a declared input from the Action metadata.",
+  },
+  "env.variable-missing": {
+    description:
+      "An example names a variable outside the declared environment schema.",
+    fix: "Use a declared variable or update the schema.",
+  },
+  "config.key-missing": {
+    description: "An example uses a key excluded by its configuration schema.",
+    fix: "Use a property allowed by the schema.",
+  },
+  "schema.example-invalid": {
+    description: "A JSON example disagrees with its local schema.",
+    fix: "Update the example to satisfy the declared constraints.",
+  },
+  "api.endpoint-removed": {
+    description: "A documented endpoint is absent from the OpenAPI paths.",
+    fix: "Use a declared endpoint or restore the operation.",
+  },
+  "api.method-changed": {
+    description:
+      "The OpenAPI path does not declare the documented HTTP method.",
+    fix: "Use a method declared for that path.",
+  },
+} as const;
+export type ContractRule = keyof typeof contractRules;
+
 export const ruleInfo = {
+  "file.image-missing": {
+    description: "A local image target is missing.",
+    fix: "Update the image URL or restore the asset.",
+  },
+  "file.case-mismatch": {
+    description: "A path differs from a tracked file only in case.",
+    fix: "Use the exact capitalization of the source path.",
+  },
+  "snippet.region-missing": {
+    description: "An imported code region is missing.",
+    fix: "Restore the region markers or update the import.",
+  },
+  "snippet.line-range-invalid": {
+    description: "An imported snippet requests lines outside the file.",
+    fix: "Update the line range or use a named region.",
+  },
+  "api.signature-changed": {
+    description:
+      "A call passes the wrong number of arguments for a local TypeScript export.",
+    fix: "Pass the arguments required by the public signature.",
+  },
+  ...contractRules,
   "file.link-missing": {
     description: "Local Markdown target is missing.",
     fix: "Update the link or restore its target.",
@@ -66,17 +159,7 @@ const schemas = z
         inline: z.boolean().optional(),
       })
       .optional(),
-    rules: z
-      .strictObject({
-        "file.link-missing": severity.optional(),
-        "nav.page-missing": severity.optional(),
-        "heading.missing": severity.optional(),
-        "file.path-removed": severity.optional(),
-        "cli.flag-missing": severity.optional(),
-        "script.missing": severity.optional(),
-        "api.export-removed": severity.optional(),
-      })
-      .optional(),
+    rules: z.partialRecord(z.enum(ruleIds), severity).optional(),
     entrypoints: z
       .array(
         z.strictObject({

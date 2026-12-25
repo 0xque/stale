@@ -41,6 +41,7 @@ try {
     failOn: STALE_FAIL_ON ?? "confirmed",
     rules: ruleIds,
     verbose: false,
+    repairs: !!token && process.env.STALE_SUGGESTIONS !== "false",
   });
   output(report, "github", false);
   process.exitCode = report.exitCode;

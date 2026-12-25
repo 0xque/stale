@@ -1,4 +1,4 @@
-import { fork } from "node:child_process";
+import { fork, type ChildProcess } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { defaults } from "./snapshot.js";
@@ -14,22 +14,31 @@ export function failure(
   return report;
 }
 
+export class Session {
+  child?: ChildProcess;
+  close() {
+    if (this.child?.connected) this.child.disconnect();
+    delete this.child;
+  }
+}
+
 export function isolated(
   request: Request,
   maxSeconds = defaults.timeoutSeconds,
+  session?: Session,
 ): Promise<Report> {
   return new Promise((resolve) => {
     const grouped = process.platform !== "win32";
-    const child = fork(
-      fileURLToPath(new URL("./worker.js", import.meta.url)),
-      [],
-      {
-        detached: grouped,
-        stdio: ["ignore", "ignore", "ignore", "ipc"],
-        execArgv: ["--max-old-space-size=768"],
-        env: { ...process.env, NODE_OPTIONS: "" },
-      },
-    );
+    const child =
+      session?.child?.connected && !session.child.killed
+        ? session.child
+        : fork(fileURLToPath(new URL("./worker.js", import.meta.url)), [], {
+            detached: grouped,
+            stdio: ["ignore", "ignore", "ignore", "ipc"],
+            execArgv: ["--max-old-space-size=768"],
+            env: { ...process.env, NODE_OPTIONS: "" },
+          });
+    if (session) session.child = child;
     const started = performance.now();
     let end = started + defaults.timeoutSeconds * 1000;
     let timer: NodeJS.Timeout;
@@ -40,6 +49,10 @@ export function isolated(
       clearTimeout(timer);
       process.off("SIGINT", interrupt);
       process.off("SIGTERM", interrupt);
+      child.off("message", message);
+      child.off("exit", exit);
+      child.off("error", error);
+      if (!report.complete && session) session.close();
       resolve(report);
     };
     const stop = (code: string, reason: string) => {
@@ -63,29 +76,33 @@ export function isolated(
           end - performance.now(),
         );
     };
-    deadline(defaults.timeoutSeconds);
-    process.on("SIGINT", interrupt);
-    process.on("SIGTERM", interrupt);
-    child.on("message", (message: { seconds?: number; report?: Report }) => {
+    const message = (message: { seconds?: number; report?: Report }) => {
       if (message.seconds !== undefined) deadline(message.seconds);
       if (message.report && performance.now() >= end)
         stop("timeout", "Analysis exceeded its time limit.");
       else if (message.report) finish(message.report);
-    });
-    child.on("exit", () =>
+    };
+    const exit = () =>
       finish(
         failure(
           request,
           "worker-exit",
           "Analysis process ended before returning a report.",
         ),
-      ),
-    );
-    child.on("error", () =>
+      );
+    const error = () =>
       finish(
         failure(request, "worker-error", "Analysis process could not start."),
-      ),
-    );
-    child.send(request);
+      );
+    child.on("message", message);
+    child.on("exit", exit);
+    child.on("error", error);
+    process.on("SIGINT", interrupt);
+    process.on("SIGTERM", interrupt);
+    deadline(defaults.timeoutSeconds);
+    if (!done)
+      child.send({ request, keepAlive: !!session }, (err) => {
+        if (err) error();
+      });
   });
 }

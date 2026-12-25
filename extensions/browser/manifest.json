@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Stale for GitHub",
+  "description": "Open a documentation scan from any public GitHub repository or pull request.",
+  "version": "0.3.0",
+  "homepage_url": "https://stale-landing.vercel.app/",
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "icon.png"
+  }
+}

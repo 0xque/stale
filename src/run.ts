@@ -1,6 +1,10 @@
+import { realpathSync } from "node:fs";
+import type { IncrementalScan } from "./incremental.js";
+import { traceHistory, type TraceRequest } from "./history.js";
+import { planRepairs } from "./repairs.js";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { performance } from "node:perf_hooks";
-import { analyze, compare } from "./engine.js";
+import { analyze, compare, references } from "./engine.js";
 import {
   defaultConfig,
   parsePolicy,
@@ -23,7 +27,13 @@ export type Request = {
   failOn: FailOn;
   rules: RuleId[];
   verbose: boolean;
+  trace?: TraceRequest;
   includeExisting?: boolean;
+  references?: boolean;
+  repairs?: boolean;
+  worktreeBase?: string;
+  archiveBase?: string;
+  archiveUnavailable?: { head: string[]; base: string[] };
   gateExisting?: boolean;
   staged?: boolean;
   direct?: boolean;
@@ -37,6 +47,7 @@ export type Request = {
 export function run(
   options: Request,
   setTimeoutSeconds: (seconds: number) => void,
+  cache?: IncrementalScan,
 ): Report {
   const report = reportFor(options.mode, options.failOn);
   const started = performance.now();
@@ -50,14 +61,53 @@ export function run(
   } else if (options.ref !== undefined)
     report.snapshots.requestedHead = options.ref;
   try {
-    const { git, root } = findRoot(options.root);
-    if (!git && (options.mode === "check" || options.ref !== undefined))
+    const { git, root } = options.archiveUnavailable
+      ? { root: realpathSync(options.root), git: undefined }
+      : findRoot(options.root);
+    if (
+      !git &&
+      !options.archiveBase &&
+      (options.mode === "check" || options.ref !== undefined)
+    )
       throw new Error("This mode requires a Git working tree.");
+    if (options.trace) {
+      if (!git) throw new Error("History requires a Git worktree.");
+      report.trace = traceHistory(
+        git,
+        options.ref ?? "HEAD",
+        options.rules,
+        options.trace,
+        setTimeoutSeconds,
+      );
+      report.complete = true;
+      report.exitCode = 0;
+      return report;
+    }
     let base: Snapshot | undefined;
     let head: Snapshot;
     const commit = (oid: string, ref: string) =>
       new Snapshot(root, "commit", oid, git, defaults, ref);
-    if (options.mode === "check") {
+    if (options.archiveBase || options.archiveUnavailable) {
+      if (options.archiveBase)
+        base = new Snapshot(
+          realpathSync(options.archiveBase),
+          "directory",
+          "",
+          undefined,
+          defaults,
+          undefined,
+          options.archiveUnavailable?.base,
+        );
+      head = new Snapshot(
+        root,
+        "directory",
+        "",
+        undefined,
+        defaults,
+        undefined,
+        options.archiveUnavailable?.head,
+      );
+    } else if (options.mode === "check") {
       if (options.base !== undefined) {
         const baseId = git!.commit(options.base);
         const ref = options.head ?? "HEAD";
@@ -68,7 +118,12 @@ export function run(
         );
         head = commit(headId, ref);
       } else {
-        base = commit(git!.commit("HEAD"), "HEAD");
+        // Before the first commit, check the index or worktree on its own.
+        // An explicitly requested base must always resolve.
+        if (options.worktreeBase !== undefined || !git!.unborn()) {
+          const baseRef = options.worktreeBase ?? "HEAD";
+          base = commit(git!.commit(baseRef), baseRef);
+        }
         head = new Snapshot(
           root,
           options.staged ? "index" : "worktree",
@@ -131,7 +186,11 @@ export function run(
     head.setLimits(policy.limits);
     base?.setLimits(policy.limits);
     const before = base && analyze(base, policy, options.rules);
-    const after = analyze(head, policy, options.rules, base);
+    const incremental =
+      options.mode === "scan" && !options.ref ? cache : undefined;
+    incremental?.prepare(head, JSON.stringify([root, raw, options.rules]));
+    const after = analyze(head, policy, options.rules, base, incremental);
+    if (incremental) report.incremental = incremental.stats;
     if (policySnapshot !== head && policySnapshot !== base)
       policySnapshot.verify();
     report.snapshots.head = after.meta;
@@ -140,13 +199,28 @@ export function run(
       report.snapshots.base = before.meta;
       report.baseCoverage = before.coverage;
     }
+    const findings = compare(after, before, () => report.summary.suppressed++);
+    if (options.references) report.references = references(after);
+    if (options.repairs) {
+      report.repairs = planRepairs(
+        head,
+        after,
+        findings.filter(
+          (f) => options.includeExisting || f.lifecycle !== "existing",
+        ),
+        base,
+      );
+      base?.verify();
+      head.verify();
+    }
     finalize(
       report,
-      compare(after, before),
+      findings,
       !!options.includeExisting,
       !!options.gateExisting,
     );
   } catch (error) {
+    cache?.clear();
     const code = (error as NodeJS.ErrnoException | undefined)?.code;
     const message = code
       ? "Filesystem or subprocess could not complete analysis (" + code + ")."

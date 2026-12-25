@@ -1,13 +1,61 @@
 import ts from "typescript";
 import { posix } from "node:path";
 
+type Exported = {
+  type: boolean;
+  value: boolean;
+  path: string;
+  line: number;
+  implementation?: { path: string; line: number };
+  signature?: { path: string; line: number; min: number; max?: number };
+};
+
+function signature(target: ts.Symbol) {
+  // Overloads, JavaScript and tuple rest parameters need full type inference.
+  if (target.declarations?.length !== 1) return;
+  const declaration = target.declarations[0]!;
+  const source = declaration.getSourceFile();
+  if (!/\.[cm]?tsx?$/.test(source.fileName)) return;
+  const fn = ts.isVariableDeclaration(declaration)
+    ? declaration.initializer
+    : declaration;
+  if (
+    !fn ||
+    !(
+      ts.isFunctionDeclaration(fn) ||
+      ts.isArrowFunction(fn) ||
+      ts.isFunctionExpression(fn)
+    )
+  )
+    return;
+  let min = 0,
+    max = 0;
+  for (const p of fn.parameters) {
+    if (ts.isIdentifier(p.name) && p.name.text === "this") continue;
+    if (p.dotDotDotToken) {
+      if (!p.type || !ts.isArrayTypeNode(p.type)) return;
+      return {
+        path: source.fileName.slice(1),
+        line: source.getLineAndCharacterOfPosition(fn.getStart()).line + 1,
+        min,
+      };
+    }
+    max++;
+    if (!p.initializer && !p.questionToken) min = max;
+  }
+  return {
+    path: source.fileName.slice(1),
+    line: source.getLineAndCharacterOfPosition(fn.getStart()).line + 1,
+    min,
+    max,
+  };
+}
+
 export type ExportGraph =
   | {
       state: "known";
-      names: Map<
-        string,
-        { type: boolean; value: boolean; path: string; line: number }
-      >;
+      names: Map<string, Exported>;
+      dependencies: string[];
     }
   | { state: "unknown"; reason: string };
 
@@ -164,10 +212,7 @@ export function inspectExports(
   }
   const symbol = checker.getSymbolAtLocation(root);
   if (!symbol) return unknown("Compiler could not resolve the public module.");
-  const names = new Map<
-    string,
-    { type: boolean; value: boolean; path: string; line: number }
-  >();
+  const names = new Map<string, Exported>();
   for (const exported of checker.getExportsOfModule(symbol)) {
     const alias = Boolean(exported.flags & ts.SymbolFlags.Alias);
     const target = alias ? checker.getAliasedSymbol(exported) : exported;
@@ -197,7 +242,22 @@ export function inspectExports(
         checker.getImmediateAliasedSymbol(symbol);
       symbol = next;
     }
+    const parameters = signature(target);
+    const original =
+      target.declarations?.length === 1 ? target.declarations[0] : undefined;
+    const sourceFile = original?.getSourceFile();
+    const implementation =
+      original && sourceFile && sourceFile !== source
+        ? {
+            path: sourceFile.fileName.slice(1),
+            line:
+              sourceFile.getLineAndCharacterOfPosition(original.getStart())
+                .line + 1,
+          }
+        : undefined;
     names.set(exported.name, {
+      ...(parameters ? { signature: parameters } : {}),
+      ...(implementation ? { implementation } : {}),
       type: Boolean(
         target.flags & (ts.SymbolFlags.Type | ts.SymbolFlags.Value),
       ),
@@ -207,5 +267,11 @@ export function inspectExports(
         source.getLineAndCharacterOfPosition(declaration.getStart()).line + 1,
     });
   }
-  return { state: "known", names };
+  return {
+    state: "known",
+    names,
+    dependencies: program
+      .getSourceFiles()
+      .map((source) => source.fileName.slice(1)),
+  };
 }

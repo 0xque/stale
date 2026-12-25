@@ -51,6 +51,33 @@ export function declarations(path: string, source: string) {
     return;
   const bindings = new Map<string, string>();
   const flags = new Set<string>();
+  const commands = new Set<string>();
+  const defaults = new Map<string, string>();
+  const seenDefaults = new Set<string>();
+  function command(node: ts.Node | undefined) {
+    const value = literal(node)?.split(/\s+/)[0];
+    if (value && /^[\w-]+$/.test(value)) commands.add(value);
+    else ambiguous = true;
+  }
+  function defaultValue(name: string | undefined, value: ts.Node | undefined) {
+    if (!name) return;
+    // A flag name can be reused by several commands with distinct defaults.
+    if (seenDefaults.has(name)) {
+      defaults.delete("--" + name);
+      return;
+    }
+    seenDefaults.add(name);
+    if (!value) return;
+    const raw =
+      literal(value) ??
+      (ts.isNumericLiteral(value) ||
+      value.kind === ts.SyntaxKind.TrueKeyword ||
+      value.kind === ts.SyntaxKind.FalseKeyword
+        ? value.getText(file)
+        : undefined);
+    if (raw !== undefined && /^[\w.-]{1,64}$/.test(raw))
+      defaults.set("--" + name, raw);
+  }
   let parser: Parser | undefined;
   let ambiguous = false;
   function moduleName(value: string | undefined) {
@@ -99,7 +126,11 @@ export function declarations(path: string, source: string) {
       const options = config?.get("options");
       const keys = properties(options);
       if (options && !keys) ambiguous = true;
-      if (keys) for (const key of keys.keys()) add(key);
+      if (keys)
+        for (const [key, value] of keys) {
+          add(key);
+          defaultValue(key, properties(value)?.get("default"));
+        }
       return;
     }
     if (!ts.isPropertyAccessExpression(call.expression)) return;
@@ -110,8 +141,13 @@ export function declarations(path: string, source: string) {
       if (method === "option" || method === "requiredOption") {
         const spec = literal(first);
         if (!spec) ambiguous = true;
-        else if (spec.includes("--"))
-          add(/(?:^|[ ,|])--([\w-]+)(?=$|[ =<[])/.exec(spec)?.[1]);
+        else if (spec.includes("--")) {
+          const name = /(?:^|[ ,|])--([\w-]+)(?=$|[ =<[])/.exec(spec)?.[1];
+          add(name);
+          defaultValue(name, call.arguments[3] ?? call.arguments[2]);
+        }
+      } else if (method === "command") {
+        command(first);
       } else if (
         !/^(parse|parseAsync|name|description|version|action|argument|opts|help|usage|summary)$/.test(
           method,
@@ -120,7 +156,8 @@ export function declarations(path: string, source: string) {
         ambiguous = true;
     } else if (owner === "yargs") {
       select("yargs");
-      if (
+      if (method === "command") command(first);
+      else if (
         method === "options" ||
         (method === "option" && first && ts.isObjectLiteralExpression(first))
       ) {
@@ -130,10 +167,14 @@ export function declarations(path: string, source: string) {
           for (const [key, value] of keys) {
             add(key);
             checkAlias(value);
+            defaultValue(key, properties(value)?.get("default"));
           }
       } else if (/^(option|boolean|string|number|array|count)$/.test(method)) {
         add(literal(first));
-        if (method === "option" && second) checkAlias(second);
+        if (method === "option" && second) {
+          checkAlias(second);
+          defaultValue(literal(first), properties(second)?.get("default"));
+        }
       } else if (
         !/^(parse|parseSync|parseAsync|strict|help|version|usage|scriptName|demandCommand|example)$/.test(
           method,
@@ -183,7 +224,9 @@ export function declarations(path: string, source: string) {
     ts.forEachChild(node, visit);
   }
   visit(file);
-  return parser && !ambiguous ? { parser, flags } : undefined;
+  return parser && !ambiguous
+    ? { parser, flags, commands, defaults }
+    : undefined;
 }
 
 export function inventory(snapshot: Snapshot, bins: Map<string, string>) {

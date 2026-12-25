@@ -1,3 +1,12 @@
+import { schemaExample } from "./schema.js";
+import {
+  actions,
+  commandContracts,
+  contract,
+  labels,
+  operation,
+  type Contract,
+} from "./examples.js";
 import { posix } from "node:path";
 import ts from "typescript";
 import { unified } from "unified";
@@ -12,6 +21,7 @@ import {
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
 import type { Definition, RootContent } from "mdast";
+import { snippet } from "./snippets.js";
 import { safePath } from "./snapshot.js";
 
 export type Span = {
@@ -24,12 +34,20 @@ export type Span = {
   endColumn: number;
 };
 
-type ClaimData =
+export type ClaimData =
+  | Contract
+  | {
+      kind: "snippet";
+      target: string;
+      region?: string;
+      range?: string;
+      include?: boolean;
+    }
   | { kind: "flag"; bin: string; flag: string }
   | {
       kind: "file-link";
       target: string;
-      mode?: "path" | "nav";
+      mode?: "path" | "nav" | "image" | "snippet";
       fragment?: string;
     }
   | { kind: "script"; command: string; script: string; explicitCwd?: string }
@@ -38,6 +56,7 @@ type ClaimData =
       specifier: string;
       exportedName: string;
       namespace: "type" | "value" | "unknown";
+      arity?: number;
     }
   | {
       kind: "unsupported";
@@ -46,7 +65,19 @@ type ClaimData =
       identity: string;
     };
 
-export type Claim = ClaimData & { span: Span; anchor: string };
+export type Claim = ClaimData & {
+  span: Span;
+  anchor: string;
+  // Parser-only fields. Never serialize example bodies or suppression text.
+  internal?: {
+    destination?: Span;
+    cwd?: string;
+    fragment?: string;
+    ignore?: string;
+    example?: unknown;
+    exampleSpan?: (parts: (string | number)[]) => Span | undefined;
+  };
+};
 
 class Locations {
   readonly starts = [0];
@@ -168,20 +199,6 @@ function command(text: string): ClaimData | undefined {
     script,
     ...(explicitCwd ? { explicitCwd } : {}),
   };
-}
-
-export function linkPath(document: string, target: string) {
-  if (/%(?:2f|5c|00)/i.test(target)) return undefined;
-  try {
-    const decoded = decodeURIComponent(target);
-    if (decoded.startsWith("/") || decoded.includes("\\")) return undefined;
-    const path = posix
-      .normalize(posix.join(posix.dirname(document), decoded))
-      .replace(/\/$/, "");
-    return path === "." || safePath(path) ? path : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function plain(node: {
@@ -347,6 +364,7 @@ export function extract(
   });
   const claims: Claim[] = [];
   const headings: string[] = [];
+  const ignore = new Map<number, string>();
   walk(tree.children, (node) => {
     if (node.type === "html") {
       if (/\b(?:id|name)\s*=\s*\{/.test(node.value)) ids.add("\0");
@@ -406,13 +424,22 @@ export function extract(
     if (from?.offset === undefined || to?.offset === undefined) return;
     const block = positions.span(from.offset, to.offset);
     const anchor = headings.filter(Boolean).join("\u0000");
-    const add = (data: ClaimData, span = block) =>
-      claims.push({ ...data, span, anchor });
+    const add = (
+      data: ClaimData,
+      span = block,
+      internal?: Claim["internal"],
+    ) => {
+      claims.push({ ...data, span, anchor, ...(internal ? { internal } : {}) });
+    };
     const flags = (input: string, span = block) => {
       const tokens = input.trim().split(/\s+/);
       if (tokens[0] === "npx") tokens.shift();
       const bin = tokens.shift();
       if (!bin || !bins.has(bin)) return false;
+      add(contract("package.bin-removed", bin), span);
+      const verb = tokens[0];
+      if (verb && /^[a-z][\w-]*$/i.test(verb))
+        add(contract("cli.command-removed", verb, bin), span);
       if (!/^[\w\s./:=@,+-]+$/.test(input)) {
         add(
           {
@@ -432,7 +459,7 @@ export function extract(
         if (flag) names.add(flag);
       }
       for (const flag of names) add({ kind: "flag", bin, flag }, span);
-      return names.size > 0;
+      return true;
     };
     if (historical) {
       if (
@@ -448,15 +475,118 @@ export function extract(
         });
       return;
     }
-    if (node.type === "link" || node.type === "linkReference") {
-      const url =
-        node.type === "link" ? node.url : definitions.get(node.identifier)?.url;
-      if (url && !/^(?:\/\/|[a-z][a-z0-9+.-]*:)/i.test(url)) {
-        const [raw, ...parts] = url.split("#");
-        const target = raw!.split("?")[0]!;
-        const fragment = parts.join("#");
-        if (target) add({ kind: "file-link", target });
-        if (fragment) add({ kind: "file-link", target, fragment });
+    if (node.type === "paragraph") {
+      for (let i = from.line - 1; i < to.line; i++) {
+        const line = positions.line(i);
+        const start = positions.starts[i]!;
+        for (const claim of labels(
+          line,
+          /^license$/i.test(headings.at(-1) ?? ""),
+        ))
+          add(claim, positions.span(start, start + line.length));
+      }
+    }
+    const addLink = (
+      url: string | undefined,
+      image: boolean,
+      source = block,
+      reference = block,
+    ) => {
+      if (!url || /^(?:\/\/|[a-z][a-z0-9+.-]*:)/i.test(url)) return;
+      const [raw, ...parts] = url.split("#");
+      const target = raw!.split("?")[0]!;
+      const fragment = parts.join("#");
+      const markup = text.slice(source.startOffset, source.endOffset);
+      // Only edit a literal destination with an unambiguous source range.
+      const index = markup.lastIndexOf(url);
+      const offset = source.startOffset + index;
+      const literal =
+        index >= 0 &&
+        /(?:\]\(\s*<?|\]:\s*<?|\bsrc\s*=\s*["'])$/i.test(
+          markup.slice(0, index),
+        ) &&
+        /^(?:[\s)>"']|$)/.test(markup.slice(index + url.length));
+      if (target)
+        add(
+          {
+            kind: "file-link",
+            target,
+            ...(image ? { mode: "image" as const } : {}),
+          },
+          reference,
+          literal
+            ? {
+                destination: positions.span(offset, offset + target.length),
+                ...(!image && fragment ? { fragment } : {}),
+              }
+            : undefined,
+        );
+      if (!image && fragment)
+        add({ kind: "file-link", target, fragment }, reference);
+    };
+    if (node.type === "link" || node.type === "image")
+      addLink(node.url, node.type === "image");
+    if (node.type === "linkReference" || node.type === "imageReference") {
+      const definition = definitions.get(node.identifier);
+      if (definition?.position)
+        addLink(
+          definition.url,
+          node.type === "imageReference",
+          positions.span(
+            definition.position.start.offset!,
+            definition.position.end.offset!,
+          ),
+        );
+    }
+    if (node.type === "html" || node.type === "mdxFlowExpression") {
+      const raw = text.slice(from.offset, to.offset);
+      const directive =
+        /^(?:<!--|\{\/\*)\s*stale-ignore\s+([a-z.-]+)\s*:\s*([^\r\n]+?)(?:-->|\*\/\})$/.exec(
+          raw,
+        );
+      if (
+        directive?.[2]?.trim() &&
+        positions.line(from.line - 1).trim() === raw
+      )
+        ignore.set(from.line + 1, directive[1]!);
+      if (raw.startsWith("<!--")) snippet(raw, path, block, add);
+      else if (node.type === "html") {
+        for (const match of raw.matchAll(
+          /<img\b[^>]*?\ssrc\s*=\s*(["'])([^"']+)\1[^>]*>/gi,
+        )) {
+          const span = positions.span(
+            from.offset + match.index,
+            from.offset + match.index + match[0].length,
+          );
+          addLink(match[2], true, span, span);
+        }
+      }
+    }
+    if (
+      (node.type === "mdxJsxTextElement" ||
+        node.type === "mdxJsxFlowElement") &&
+      node.name === "img"
+    ) {
+      for (const attr of node.attributes)
+        if (
+          attr.type === "mdxJsxAttribute" &&
+          attr.name === "src" &&
+          typeof attr.value === "string"
+        )
+          addLink(attr.value, true);
+    }
+    if (node.type === "text" && node.value.includes("<<<")) {
+      for (let i = from.line - 1; i < to.line; i++) {
+        const original = positions.line(i);
+        if (!/^\s*<<</.test(original)) continue;
+        const offset = positions.starts[i]!;
+        if (offset + original.search(/\S/) < from.offset) continue;
+        snippet(
+          original,
+          path,
+          positions.span(offset, offset + original.length),
+          add,
+        );
       }
     }
     if (node.type === "mdxjsEsm") {
@@ -473,10 +603,30 @@ export function extract(
       /^(?:\.\/)?(?:[\w.-]+\/)+[\w.-]+\.[\w-]+$/.test(node.value)
     ) {
       const target = node.value.replace(/^\.\//, "");
-      if (safePath(target)) add({ kind: "file-link", mode: "path", target });
+      if (safePath(target)) {
+        const index = text.slice(from.offset, to.offset).indexOf(target);
+        add(
+          { kind: "file-link", mode: "path", target },
+          block,
+          index < 0
+            ? undefined
+            : {
+                destination: positions.span(
+                  from.offset + index,
+                  from.offset + index + target.length,
+                ),
+              },
+        );
+      }
     }
     if (node.type === "inlineCode" && inline) {
-      const data = command(node.value);
+      const env = /^process\.env\.([A-Z][A-Z0-9_]*)$/.exec(node.value);
+      if (env) add(contract("env.variable-missing", env[1]!));
+      const config = /^config\.([\w-]+(?:\.[\w-]+)*)$/.exec(node.value);
+      if (config) add(contract("config.key-missing", config[1]!));
+      const other = commandContracts(node.value.trim());
+      for (const claim of other) add(claim);
+      const data = other.length ? undefined : command(node.value);
       if (data) add(data);
       else flags(node.value);
     }
@@ -493,10 +643,15 @@ export function extract(
       );
     if (!node.lang || !/^(?:`{3,}|~{3,})/.test(text.slice(from.offset)))
       return skip("Unlabelled or indented code block.");
-    const lines = node.value.split("\n");
+    // Parse the fence with LF offsets and project each token back onto the
+    // original line. CommonMark preserves CRLF within code block values.
+    const code = node.value.replace(/\r\n?/g, "\n");
+    const lines = code.split("\n");
     let cursor = 0;
+    const lineOffsets: number[] = [];
     const mapping = new Map<number, number>();
     for (const [index, line] of lines.entries()) {
+      lineOffsets.push(cursor);
       const original = positions.line(from.line + index);
       if (original.endsWith(line) && line) {
         mapping.set(
@@ -507,25 +662,40 @@ export function extract(
       cursor += line.length + 1;
     }
     const snippetSpan = (start: number, end: number) => {
-      let lineStart = 0;
-      for (const line of lines) {
-        if (lineStart <= start && end <= lineStart + line.length) {
-          const mapped = mapping.get(lineStart);
-          return mapped === undefined
-            ? block
-            : positions.span(
-                mapped + start - lineStart,
-                mapped + end - lineStart,
-              );
-        }
-        lineStart += line.length + 1;
+      let low = 0,
+        high = lineOffsets.length;
+      while (low + 1 < high) {
+        const mid = (low + high) >> 1;
+        if (lineOffsets[mid]! <= start) low = mid;
+        else high = mid;
       }
-      return block;
+      const lineStart = lineOffsets[low]!;
+      const mapped = mapping.get(lineStart);
+      return mapped === undefined || end > lineStart + lines[low]!.length
+        ? block
+        : positions.span(mapped + start - lineStart, mapped + end - lineStart);
     };
+    if (
+      /^json$/i.test(node.lang) &&
+      schemaExample(path, code, node.meta ?? "", snippetSpan, add)
+    )
+      return;
+    if (/^(?:env|dotenv)$/i.test(node.lang)) {
+      for (const match of code.matchAll(
+        /^\s*(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*=/gm,
+      )) {
+        const start = match.index + match[0].indexOf(match[1]!);
+        add(
+          contract("env.variable-missing", match[1]!),
+          snippetSpan(start, start + match[1]!.length),
+        );
+      }
+      return;
+    }
     if (shell.test(node.lang)) {
       if (
         /\\\s*\n|<<|(?:&&|\|\||\|)[ \t]*\n|\b(?:then|fi|done)\s*(?:\n|$)/.test(
-          node.value,
+          code,
         )
       )
         return skip("Shell block has unsupported multiline control syntax.");
@@ -582,6 +752,18 @@ export function extract(
           clone = /^git clone\s+[^\s]+[/:]([\w.-]+?)(?:\.git)?\/?$/.exec(
             input,
           )?.[1];
+          const other = commandContracts(input);
+          if (other.length) {
+            for (const claim of other)
+              add(
+                claim,
+                span,
+                cwd && /^(?:make|docker)\./.test(claim.ruleId)
+                  ? { cwd }
+                  : undefined,
+              );
+            continue;
+          }
           const data = command(input);
           if (data)
             add(
@@ -601,11 +783,25 @@ export function extract(
       }
       return;
     }
+    if (/^ya?ml$/i.test(node.lang) && actions(code, snippetSpan, add)) return;
+    if (/^http$/i.test(node.lang)) {
+      let offset = 0;
+      for (const line of lines) {
+        const op = operation(line);
+        if (op) add(op, snippetSpan(offset, offset + line.length));
+        offset += line.length + 1;
+      }
+      return;
+    }
     const kind = scriptKind[node.lang.toLowerCase()];
     if (typeof kind !== "number")
       return skip("Unsupported code block language.");
-    imports(node.value, kind, snippetSpan, add);
+    imports(code, kind, snippetSpan, add);
   });
+  for (const claim of claims) {
+    const rule = ignore.get(claim.span.startLine);
+    if (rule) claim.internal = { ...claim.internal, ignore: rule };
+  }
   return claims;
 }
 
@@ -641,6 +837,10 @@ function imports(
           : "snippet.ts",
     reportDiagnostics: true,
   }).diagnostics;
+  const callable = new Map<
+    string,
+    { specifier: string; exportedName: string }
+  >();
   for (const statement of virtual.statements) {
     if (
       !ts.isImportDeclaration(statement) ||
@@ -655,6 +855,7 @@ function imports(
       token: ts.Node,
       exportedName: string,
       typeOnly: boolean,
+      local: string,
     ) => {
       const span = snippetSpan(token.getStart(virtual), token.getEnd());
       if (
@@ -678,13 +879,20 @@ function imports(
             ? "value"
             : "unknown";
         add({ kind: "import", specifier, exportedName, namespace }, span);
+        if (!typeOnly) callable.set(local, { specifier, exportedName });
       }
     };
-    if (clause.name) importClaim(clause.name, "default", clause.isTypeOnly);
+    if (clause.name)
+      importClaim(clause.name, "default", clause.isTypeOnly, clause.name.text);
     if (named && ts.isNamedImports(named)) {
       for (const element of named.elements) {
         const token = element.propertyName ?? element.name;
-        importClaim(token, token.text, clause.isTypeOnly || element.isTypeOnly);
+        importClaim(
+          token,
+          token.text,
+          clause.isTypeOnly || element.isTypeOnly,
+          element.name.text,
+        );
       }
     } else if (named) {
       add({
@@ -694,6 +902,34 @@ function imports(
         identity: "namespace-import",
       });
     }
+  }
+  // Limit call checks to direct top-level calls, where parameters and
+  // block-local declarations cannot shadow the imported identifier.
+  const checkCall = (expr: ts.Expression) => {
+    if (ts.isAwaitExpression(expr)) expr = expr.expression;
+    if (
+      !ts.isCallExpression(expr) ||
+      !ts.isIdentifier(expr.expression) ||
+      expr.arguments.some(ts.isSpreadElement)
+    )
+      return;
+    const binding = callable.get(expr.expression.text);
+    if (!binding) return;
+    add(
+      {
+        kind: "import",
+        ...binding,
+        namespace: "value",
+        arity: expr.arguments.length,
+      },
+      snippetSpan(expr.expression.getStart(virtual), expr.expression.getEnd()),
+    );
+  };
+  for (const statement of virtual.statements) {
+    if (ts.isExpressionStatement(statement)) checkCall(statement.expression);
+    if (ts.isVariableStatement(statement))
+      for (const decl of statement.declarationList.declarations)
+        if (decl.initializer) checkCall(decl.initializer);
   }
   if (!found)
     add({

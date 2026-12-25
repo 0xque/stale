@@ -183,6 +183,16 @@ export class Git {
     return oid;
   }
 
+  unborn() {
+    const ref = this.run(["symbolic-ref", "--quiet", "HEAD"]);
+    if (ref.status !== 0) return false;
+    const branch = decode(ref.stdout).trim();
+    return (
+      branch.startsWith("refs/heads/") &&
+      this.run(["show-ref", "--verify", "--quiet", "--", branch]).status === 1
+    );
+  }
+
   mergeBase(base: string, head: string) {
     const result = this.run(["merge-base", base, head]);
     if (result.status !== 0)
@@ -371,6 +381,14 @@ function fileSignature(stat: NonNullable<ReturnType<typeof statSync>>) {
   return [stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs].join(":");
 }
 
+export function fileMarker(root: string, path: string) {
+  if (!safePath(path) || protectedPath(path) || generatedPath(path)) return;
+  const stat = physical(root, path);
+  if (!stat?.isFile() || realpathSync(join(root, path)) !== join(root, path))
+    return;
+  return createHash("sha256").update(fileSignature(stat)).digest("hex");
+}
+
 const regular = (entry: Entry) => /^100[67]/.test(entry.mode);
 
 export class Snapshot {
@@ -378,6 +396,7 @@ export class Snapshot {
   readonly entries: Map<string, Entry>;
   private readonly directoryNames = new Set<string>();
   private readonly blobs = new Map<string, string | undefined>();
+  private readonly texts = new Map<string, string | undefined>();
   private readonly reads = new Map<string, string>();
   private readonly absent = new Set<string>();
   private totalBytes = 0;
@@ -389,6 +408,7 @@ export class Snapshot {
     private readonly git: Git | undefined,
     limits: Limits = defaults,
     readonly requestedRef?: string,
+    private readonly unavailable: readonly string[] = [],
   ) {
     this.limits = limits;
     this.entries = this.inventory();
@@ -418,9 +438,15 @@ export class Snapshot {
   }
 
   private inventory() {
-    return this.kind === "directory"
-      ? directoryInventory(this.root, this.limits)
-      : this.git!.inventory(this.kind, this.id, this.limits);
+    if (this.kind !== "directory")
+      return this.git!.inventory(this.kind, this.id, this.limits);
+    const entries = directoryInventory(this.root, this.limits);
+    for (const path of this.unavailable) {
+      if (!safePath(path) || protectedPath(path) || entries.has(path))
+        throw new Error("Ambiguous archive entry.");
+      entries.set(path, { mode: "unknown" });
+    }
+    return entries;
   }
 
   private limits: Limits;
@@ -444,6 +470,7 @@ export class Snapshot {
     if (path === ".") return "present";
     if (!safePath(path) || protectedPath(path) || generatedPath(path))
       return "unknown";
+    if (this.absent.has(path)) return "absent";
     const parts = path.split("/");
     for (let index = 1; index < parts.length; index++) {
       const ancestor = this.entries.get(parts.slice(0, index).join("/"));
@@ -576,6 +603,31 @@ export class Snapshot {
         ? text
         : undefined;
     }
+    if (!this.texts.has(path)) {
+      const bytes = this.worktreeBytes(path);
+      this.texts.set(path, bytes ? this.consume(bytes) : undefined);
+    }
+    return this.texts.get(path);
+  }
+
+  private hashBytes = 0;
+  blobId(path: string, algorithm: "sha1" | "sha256") {
+    if (!this.isRegular(path) || generatedPath(path)) return;
+    const entry = this.entries.get(path)!;
+    if (entry.oid) return entry.oid;
+    if (this.hashBytes >= Math.min(this.limits.maxTotalBytes, 32 * 1024 * 1024))
+      return;
+    const buffer = this.worktreeBytes(path);
+    if (!buffer) return;
+    this.hashBytes += buffer.length;
+    // Compare with Git blob IDs without feeding files through Git filters.
+    return createHash(algorithm)
+      .update("blob " + buffer.length + "\0")
+      .update(buffer)
+      .digest("hex");
+  }
+
+  private worktreeBytes(path: string) {
     const filename = join(this.root, path);
     const info = physical(this.root, path);
     if (!info?.isFile())
@@ -605,6 +657,8 @@ export class Snapshot {
       const signature = fileSignature(before);
       if (!before.isFile() || fileSignature(info) !== signature)
         throw new Error("Snapshot file changed before reading.");
+      if (this.reads.has(path) && this.reads.get(path) !== signature)
+        throw new Error("Snapshot file changed between reads.");
       this.reads.set(path, signature);
       if (before.size > this.limits.maxFileBytes) return undefined;
       const buffer = Buffer.alloc(before.size);
@@ -622,7 +676,7 @@ export class Snapshot {
       }
       if (fileSignature(fstatSync(fd)) !== signature)
         throw new Error("Snapshot file changed during reading.");
-      return this.consume(buffer);
+      return buffer;
     } finally {
       closeSync(fd);
     }
@@ -641,6 +695,24 @@ export class Snapshot {
       if (physical(this.root, path))
         throw new Error("A missing snapshot path appeared during analysis.");
     }
+  }
+
+  versions() {
+    const entries = new Map<string, string>();
+    for (const [path, entry] of this.entries) {
+      if (!regular(entry) || entry.oid) {
+        entries.set(path, entry.mode + ":" + (entry.oid ?? ""));
+        continue;
+      }
+      const info = physical(this.root, path);
+      if (!info?.isFile()) throw new Error("Snapshot changed during watch.");
+      const signature = fileSignature(info);
+      if (this.reads.has(path) && this.reads.get(path) !== signature)
+        throw new Error("Snapshot changed during watch.");
+      this.reads.set(path, signature);
+      entries.set(path, "regular:" + signature);
+    }
+    return entries;
   }
 
   contentId() {

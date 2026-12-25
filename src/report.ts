@@ -1,16 +1,15 @@
+import { sarif } from "./sarif.js";
+import type { Trace } from "./history.js";
+import type { Repair } from "./repairs.js";
 import { appendFileSync } from "node:fs";
 import { styleText } from "node:util";
 import { Help } from "commander";
-import {
-  emptyCoverage,
-  type Analysis,
-  type Evidence,
-  type Finding,
-} from "./engine.js";
+import { emptyCoverage } from "./coverage.js";
+import type { Analysis, Evidence, Finding, Reference } from "./engine.js";
 
-export const version = "0.2.1";
+export const version = "0.3.0";
 export type FailOn = "confirmed" | "review" | "none";
-export type Format = "text" | "json" | "github";
+export type Format = "text" | "json" | "github" | "sarif";
 export type Report = {
   schemaVersion: 1;
   toolVersion: string;
@@ -32,9 +31,13 @@ export type Report = {
     suppressed: number;
   };
   findings: Finding[];
+  trace?: Trace;
+  references?: Reference[];
+  repairs?: Repair[];
   diagnostics: { code: string; message: string }[];
   exitCode: 0 | 1 | 2;
   elapsedMs?: number;
+  incremental?: { documentsReused: number; claimsReused: number };
 };
 
 export function reportFor(mode: Report["mode"], failOn: FailOn): Report {
@@ -82,7 +85,7 @@ export function finalize(
   report.exitCode = report.policy.failOn !== "none" && active ? 1 : 0;
 }
 
-function safe(value: string) {
+export function safe(value: string) {
   return value
     .replace(
       /[\p{Cc}\p{Cf}\u2028\u2029]/gu,
@@ -204,6 +207,10 @@ export function output(
   width?: number,
 ) {
   const report = sanitizeReport(raw);
+  if (format === "sarif") {
+    process.stdout.write(JSON.stringify(sarif(report), null, 2) + "\n");
+    return;
+  }
   if (format === "json") {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
     return;

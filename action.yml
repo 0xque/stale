@@ -15,6 +15,9 @@ inputs:
   comment:
     description: Update a single pull request comment with new findings
     default: "true"
+  suggestions:
+    description: Suggest verified link repairs on added PR lines when comments are enabled
+    default: "true"
   token:
     description: GitHub token for checkout and pull request comments
     default: ${{ github.token }}
@@ -43,6 +46,7 @@ runs:
         STALE_HEAD: ${{ inputs.head }}
         STALE_PATH: ${{ inputs.path || (github.event_name == 'pull_request' && format('.stale-checkout-{0}-{1}', github.run_id, github.run_attempt)) || '.' }}
         STALE_FAIL_ON: ${{ inputs.fail-on }}
+        STALE_SUGGESTIONS: ${{ inputs.suggestions }}
         STALE_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || '' }}
         STALE_TOKEN: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' && inputs.token || '' }}
       run: node "$GITHUB_ACTION_PATH/action/check.mjs"

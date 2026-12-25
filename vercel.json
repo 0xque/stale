@@ -1,10 +1,44 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "public",
+  "buildCommand": "npm run build:site",
+  "outputDirectory": "site-dist",
   "functions": {
-    "api/scan.mjs": {
+    "api/*.mjs": {
       "includeFiles": "dist/**",
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/scan/:owner/:repo",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/scan/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'"
+        }
+      ]
+    }
+  ]
 }

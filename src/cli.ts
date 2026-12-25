@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { registerTools } from "./commands.js";
 import { failure, isolated } from "./isolated.js";
 import { styleText } from "node:util";
 import {
@@ -18,6 +19,7 @@ type Options = Omit<Request, "mode" | "rules"> & {
   format: Format;
   color: boolean;
   interactive?: boolean;
+  since?: string;
 };
 
 const argv = process.argv.slice(2);
@@ -47,7 +49,7 @@ if (terminalWidth !== undefined) {
     styleSubcommandText: bold,
     optionDescription(option) {
       if (option.long === "--format")
-        return "text, json, or github (default: text)";
+        return "text, json, github, sarif (default: text)";
       if (option.long === "--fail-on")
         return "confirmed, review, or none (default: confirmed)";
       if (option.long === "--verbose" || option.long === "--rule")
@@ -95,7 +97,7 @@ function options(command: Command) {
     )
     .addOption(
       new Option("--format <type>", "output format")
-        .choices(["text", "json", "github"])
+        .choices(["text", "json", "github", "sarif"])
         .default("text"),
     )
     .addOption(
@@ -118,12 +120,21 @@ function options(command: Command) {
 }
 
 async function execute(mode: Request["mode"], parsed: Options) {
-  const { format, color, rule, interactive, ...args } = parsed;
+  const { format, color, rule, interactive, since, ...args } = parsed;
   const request: Request = {
     ...args,
     mode,
     rules: rule.length ? [...new Set(rule)] : ruleIds,
   };
+  if (since !== undefined) {
+    request.mode = "check";
+    request.base = since;
+    request.direct = true;
+    if (request.ref !== undefined) {
+      request.head = request.ref;
+      delete request.ref;
+    }
+  }
   let problem: string | undefined;
   if (interactive && format !== "text") {
     problem = "--interactive requires --format text.";
@@ -184,6 +195,7 @@ const scan = options(
     .description("Scan current or historical documentation"),
 )
   .option("--ref <ref>", "scan an immutable Git commit")
+  .option("--since <ref>", "compare an exact release with --ref or HEAD")
   .action((parsed: Options) => execute("scan", parsed));
 const check = options(
   program
@@ -232,6 +244,8 @@ program
     );
   });
 
+registerTools(program);
+
 try {
   if (!argv.length) program.outputHelp();
   else await program.parseAsync();
@@ -239,18 +253,23 @@ try {
   if (!(error instanceof CommanderError)) throw error;
   if (!error.exitCode) process.exitCode = 0;
   else {
-    const wantsJson =
-      argv.includes("--format=json") ||
+    const wants = (format: Format) =>
+      argv.includes("--format=" + format) ||
       argv.some(
         (argument, index) =>
-          argument === "--format" && argv[index + 1] === "json",
+          argument === "--format" && argv[index + 1] === format,
       );
     const report = failure(
       { mode: argv.includes("check") ? "check" : "scan", failOn: "confirmed" },
       "invalid-options",
       error.message,
     );
-    output(report, wantsJson ? "json" : "text", false, terminalWidth);
+    output(
+      report,
+      wants("json") ? "json" : wants("sarif") ? "sarif" : "text",
+      false,
+      terminalWidth,
+    );
     process.exitCode = 2;
   }
 }

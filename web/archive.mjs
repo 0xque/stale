@@ -46,15 +46,43 @@ function limit(bytes, observe) {
   });
 }
 
-export async function download(repo, root, signal, request = fetch) {
+export function revision(value) {
+  if (
+    typeof value !== "string" ||
+    value.length > 160 ||
+    !/^[a-zA-Z0-9_][a-zA-Z0-9_.+/-]*$/.test(value) ||
+    value.includes("..") ||
+    value
+      .split("/")
+      .some((part) => !part || part.startsWith(".") || part.endsWith(".lock"))
+  )
+    throw new ScanError(
+      400,
+      "Use a Git branch, tag or commit SHA without spaces or URL parameters.",
+    );
+  return value;
+}
+
+export async function download(
+  repo,
+  root,
+  signal,
+  request = fetch,
+  ref = "HEAD",
+  unavailable = [],
+) {
+  const revisionPath = revision(ref)
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/");
   const response = await request(
-    "https://codeload.github.com/" + repo + "/tar.gz/HEAD",
+    "https://codeload.github.com/" + repo + "/tar.gz/" + revisionPath,
     { signal, redirect: "error" },
   );
   if (response.status === 404)
     throw new ScanError(
       404,
-      "Repository unavailable. Check the URL and make sure the repository is public and has a commit.",
+      "GitHub could not find this repository or revision. Check the URL and make sure the repository is public.",
     );
   if (!response.ok)
     throw new ScanError(
@@ -67,6 +95,18 @@ export async function download(repo, root, signal, request = fetch) {
     stream.on("error", next);
     if (++entries > 12000) return next(tooLarge());
     const path = header.name.split("/").slice(1).join("/");
+    // Keep link paths as unknown inventory entries. Never materialize a link
+    // or treat a URL pointing through one as proof of a missing target.
+    if (
+      (header.type === "symlink" || header.type === "link") &&
+      !protectedPath(path)
+    ) {
+      if (!safePath(path) || path.length > 2048 || path.split("/").length > 64)
+        return next(
+          new ScanError(422, "Unsupported archive path. Try scanning locally."),
+        );
+      unavailable.push(path);
+    }
     if (header.type !== "file" || protectedPath(path)) {
       stream.on("end", next);
       stream.resume();
@@ -105,7 +145,11 @@ export async function download(repo, root, signal, request = fetch) {
   const sha = prefix
     .toString("ascii", 512)
     .match(/^\d+ comment=([0-9a-f]{40})\n/)?.[1];
-  if (!sha || !entries)
+  if (
+    !sha ||
+    !entries ||
+    (/^[0-9a-f]{40}$/i.test(ref) && ref.toLowerCase() !== sha)
+  )
     throw new ScanError(
       502,
       "Could not verify the GitHub snapshot. Try scanning locally.",

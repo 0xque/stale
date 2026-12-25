@@ -1,11 +1,17 @@
+import type { IncrementalScan } from "./incremental.js";
+import { literalYaml, object, parsedJson } from "./data.js";
+import { contractIndex } from "./contracts.js";
+import { snippetIndex, validRange } from "./snippets.js";
 import { binaries, inventory } from "./flags.js";
 import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import { parse, type ParseError } from "jsonc-parser";
 import picomatch from "picomatch";
-import { extract, linkPath, type Claim, type Span } from "./documents.js";
+import { linkPath } from "./links.js";
+import { emptyCoverage } from "./coverage.js";
+import { extract, type Claim, type Span } from "./documents.js";
 import { inspectExports, isSource, type ExportGraph } from "./compiler.js";
-import { type Policy, type RuleId, ruleIds, ruleInfo } from "./policy.js";
+import { type Policy, type RuleId, ruleInfo } from "./policy.js";
 import {
   generatedPath,
   order,
@@ -20,9 +26,15 @@ type Evidence = {
   line?: number;
   detail: string;
 };
-type Evaluation =
-  | { state: "valid" | "invalid"; evidence: Evidence[]; message: string }
-  | { state: "unchecked"; evidence: Evidence[]; message: string };
+export type Evaluation = {
+  state: "valid" | "invalid" | "unchecked";
+  evidence: Evidence[];
+  message: string;
+  ruleId?: RuleId;
+  replacement?: string;
+  location?: Span;
+  dependencies?: readonly string[];
+};
 
 type Lifecycle =
   "current" | "introduced" | "regression" | "existing" | "unknown";
@@ -36,7 +48,7 @@ type Result = {
 export type Finding = {
   ruleId: RuleId;
   fingerprint: string;
-  claim: Omit<Claim, "anchor">;
+  claim: Omit<Claim, "anchor" | "internal">;
   classification: "confirmed" | "review" | "unchecked";
   lifecycle: Lifecycle;
   severity: "error" | "warning" | "info";
@@ -45,42 +57,11 @@ export type Finding = {
   after: Evidence[];
   fix?: string;
 };
-type RuleCounts = {
-  claims: number;
-  unchecked: number;
-  valid: number;
-  confirmed: number;
-};
-export const emptyCoverage = () => ({
-  documents: 0,
-  skippedDocuments: 0,
-  claims: 0,
-  unchecked: 0,
-  rules: Object.fromEntries(
-    ruleIds.map((id) => [
-      id,
-      { claims: 0, unchecked: 0, valid: 0, confirmed: 0 },
-    ]),
-  ) as Record<RuleId, RuleCounts>,
-});
-
-const object = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === "object" && !Array.isArray(value);
 const fileIn = (directory: string, filename: string) =>
   directory === "." ? filename : directory + "/" + filename;
 
 function identity(claim: Claim, scope: string, target: string) {
   return JSON.stringify([1, claim.span.path, claim.kind, scope, target]);
-}
-
-function parsedJson(text: string | undefined) {
-  if (text === undefined) return undefined;
-  try {
-    const value: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
-    return object(value) ? value : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function manifestIndex(snapshot: Snapshot, policy: Policy) {
@@ -97,7 +78,13 @@ function manifestIndex(snapshot: Snapshot, policy: Policy) {
     return raw.get(directory);
   };
   const root = manifest(".");
-  const setting = root?.workspaces;
+  const pnpm = snapshot.read("pnpm-workspace.yaml");
+  const pnpmData = pnpm !== undefined ? literalYaml(pnpm)?.value : undefined;
+  const setting = snapshot.entries.has("pnpm-workspace.yaml")
+    ? object(pnpmData)
+      ? (pnpmData.packages ?? root?.workspaces)
+      : null
+    : root?.workspaces;
   const patterns: unknown = object(setting) ? setting.packages : setting;
   const usable =
     Array.isArray(patterns) &&
@@ -161,10 +148,13 @@ function manifestIndex(snapshot: Snapshot, policy: Policy) {
     ),
     manifest,
     packages,
+    workspaceDeclared: setting !== undefined,
     incomplete,
     rootAmbiguous: setting !== undefined && (!usable || patterns.length > 0),
   };
 }
+
+export type Manifests = ReturnType<typeof manifestIndex>;
 
 function entryPoint(manifest: Record<string, unknown>, subpath: string) {
   let target: unknown;
@@ -264,6 +254,11 @@ function compilerConfigSupported(snapshot: Snapshot, path: string) {
 
 function rule(claim: Claim): RuleId {
   switch (claim.kind) {
+    case "snippet":
+      return claim.region
+        ? "snippet.region-missing"
+        : "snippet.line-range-invalid";
+    case "contract":
     case "unsupported":
       return claim.ruleId;
     case "flag":
@@ -271,8 +266,11 @@ function rule(claim: Claim): RuleId {
     case "script":
       return "script.missing";
     case "import":
-      return "api.export-removed";
+      return claim.arity === undefined
+        ? "api.export-removed"
+        : "api.signature-changed";
     case "file-link":
+      if (claim.mode === "image") return "file.image-missing";
       if (claim.mode === "nav") return "nav.page-missing";
       if (claim.mode === "path") return "file.path-removed";
       return claim.fragment ? "heading.missing" : "file.link-missing";
@@ -284,6 +282,7 @@ export function analyze(
   policy: Policy,
   selected: RuleId[],
   base?: Snapshot,
+  cache?: IncrementalScan,
 ) {
   const eligible = snapshot.files.filter(
     (path) => !generatedPath(path) && policy.docs(path),
@@ -299,10 +298,12 @@ export function analyze(
   snapshot.preload(documents);
   const headings = new Map<string, Set<string>>();
   const bins = binaries(parsedJson(snapshot.read("package.json")));
-  const names = new Set(bins.keys());
+  const oldBins = base
+    ? binaries(parsedJson(base.read("package.json")))
+    : new Map<string, string>();
+  const names = new Set([...bins.keys(), ...oldBins.keys()]);
   const current = inventory(snapshot, bins);
-  const previous =
-    base && inventory(base, binaries(parsedJson(base.read("package.json"))));
+  const previous = base && inventory(base, oldBins);
   const claims = documents.flatMap((path) => {
     const text = snapshot.read(path);
     if (
@@ -313,9 +314,11 @@ export function analyze(
         "Required Markdown content is unavailable, undecodable, or exceeds the file limit.",
       );
     }
-    return extract(path, text, policy.inline, headings, names, (dir) =>
-      snapshot.isRegular(fileIn(dir, "package.json")),
-    );
+    const parse = () =>
+      extract(path, text, policy.inline, headings, names, (dir) =>
+        snapshot.isRegular(fileIn(dir, "package.json")),
+      );
+    return cache ? cache.parse(path, text, headings, parse) : parse();
   });
   if (claims.length > 100_000)
     throw new Error("Documentation claim limit exceeded.");
@@ -323,8 +326,9 @@ export function analyze(
     selected.includes(id) && policy.rules[id] !== "off";
   const manifests = claims.some(
     (claim) =>
-      (claim.kind === "script" || claim.kind === "import") &&
-      enabled(rule(claim)),
+      claim.kind === "contract" ||
+      ((claim.kind === "script" || claim.kind === "import") &&
+        enabled(rule(claim))),
   )
     ? manifestIndex(snapshot, policy)
     : undefined;
@@ -362,9 +366,85 @@ export function analyze(
     message,
     evidence: path ? [evidence(message, path)] : [],
   });
+  const evaluateContract =
+    manifests &&
+    contractIndex(
+      snapshot,
+      manifests,
+      base ? manifestIndex(base, policy) : undefined,
+      bins,
+      oldBins,
+      current,
+      previous,
+    );
+  const snippets = snippetIndex(snapshot);
+  let byCase: Map<string, string | undefined> | undefined;
+  function uniqueCase(path: string) {
+    if (!byCase) {
+      byCase = new Map();
+      for (const file of snapshot.files) {
+        if (!snapshot.isRegular(file) || generatedPath(file)) continue;
+        const key = file.toLowerCase();
+        byCase.set(key, byCase.has(key) ? undefined : file);
+      }
+    }
+    return byCase.get(path.toLowerCase());
+  }
   const evaluate = (claim: Claim): [string, Evaluation] | undefined => {
+    if (claim.kind === "contract") {
+      const result = evaluateContract!(claim);
+      if (!result) return;
+      return [
+        identity(
+          claim,
+          claim.ruleId,
+          JSON.stringify([claim.subject, claim.scope, claim.internal?.cwd]),
+        ),
+        result,
+      ];
+    }
     if (claim.kind === "unsupported")
       return [identity(claim, "", claim.identity), unchecked(claim.reason)];
+    if (claim.kind === "snippet") {
+      const { target, region, range, include } = claim;
+      const key = identity(
+        claim,
+        target,
+        JSON.stringify([region, range, include]),
+      );
+      if (snapshot.lookup(target) === "absent") return;
+      const index = snippets(target);
+      if (!index)
+        return [key, unchecked("Snippet source unavailable.", target)];
+      const line = region ? index.regions.get(region) : undefined;
+      const valid = region
+        ? line !== undefined
+        : validRange(range!, index.lines, include);
+      if (valid === undefined)
+        return [key, unchecked("Unsupported snippet range.", target)];
+      const message = region
+        ? "Region " +
+          region +
+          (valid ? " exists" : " is missing") +
+          " in " +
+          target +
+          "."
+        : "Range " +
+          range +
+          (valid ? " fits " : " exceeds ") +
+          target +
+          " (" +
+          index.lines +
+          " lines).";
+      return [
+        key,
+        {
+          state: valid ? "valid" : "invalid",
+          message,
+          evidence: [evidence(message, target, line)],
+        },
+      ];
+    }
     if (claim.kind === "flag") {
       const { bin, flag } = claim;
       const key = identity(claim, bin, flag);
@@ -407,7 +487,7 @@ export function analyze(
       const document = claim.span.path;
       const absolute = raw.startsWith("/");
       const target =
-        mode === "path"
+        mode === "path" || mode === "snippet"
           ? raw
           : !raw
             ? document
@@ -519,15 +599,36 @@ export function analyze(
       )
         return unknown("Link target is outside the authoritative file index.");
       if (fact === "absent" && fragment) return;
+      if (fact === "absent" && !source && mode !== "snippet") {
+        const replacement = uniqueCase(path);
+        if (replacement && replacement !== path)
+          return [
+            key,
+            {
+              state: "invalid",
+              ruleId: "file.case-mismatch",
+              replacement,
+              message:
+                "Path " + path + " differs in case from " + replacement + ".",
+              evidence: [evidence("Exact spelling in snapshot", replacement)],
+            },
+          ];
+      }
+      if (mode === "image" && fact === "present" && !snapshot.isRegular(path))
+        return unknown("Image is not a regular file.");
       if (fact === "absent")
         return verdict(
           false,
           source
             ? "Site route " + target + " maps to missing source " + source + "."
-            : "Local link target " + target + " is missing.",
+            : (mode === "image" ? "Image target " : "Local link target ") +
+                target +
+                " is missing.",
           path,
         );
       if (fragment) {
+        // A fragment on a PDF, text file or source link is not a Markdown heading.
+        if (posix.extname(path) && !/\.mdx?$/i.test(path)) return;
         const ids = headings.get(path);
         if (!ids) return unknown("Heading inventory unavailable.");
         let id;
@@ -601,8 +702,17 @@ export function analyze(
           ),
         ];
       }
+      // Explicit npm run in a named package resolves against that package.
+      // A sibling with the same script cannot supply the missing command.
+      const rootScripts = manifests!.manifest(".")?.scripts;
+      const localNpm =
+        /^npm\s+run(?:-script)?\s/.test(claim.command) &&
+        typeof data.name === "string" &&
+        manifests!.packages.get(data.name)?.length === 1 &&
+        !(object(rootScripts) && Object.hasOwn(rootScripts, claim.script));
       if (
         directory !== "." &&
+        !localNpm &&
         !claim.explicitCwd &&
         !scopes.size &&
         !(object(data.scripts) && Object.hasOwn(data.scripts, claim.script)) &&
@@ -644,7 +754,11 @@ export function analyze(
     const key = identity(
       claim,
       claim.namespace,
-      JSON.stringify([claim.specifier, claim.exportedName]),
+      JSON.stringify([
+        claim.specifier,
+        claim.exportedName,
+        ...(claim.arity === undefined ? [] : [claim.arity]),
+      ]),
     );
     const specifier = /^((?:@[\w.-]+\/)?[\w.-]+)(?:\/(.+))?$/.exec(
       claim.specifier,
@@ -707,6 +821,42 @@ export function analyze(
     if (graph.state === "unknown") return [key, unchecked(graph.reason, entry)];
     const found = graph.names.get(claim.exportedName);
     const context = mapping ? " (configured source)" : "";
+    if (claim.arity !== undefined) {
+      if (!found?.value) return;
+      const sig = found.signature;
+      if (!sig)
+        return [
+          key,
+          unchecked("Call signature is not statically resolvable.", found.path),
+        ];
+      const valid =
+        claim.arity >= sig.min &&
+        (sig.max === undefined || claim.arity <= sig.max);
+      const expected =
+        sig.max === undefined
+          ? "at least " + sig.min
+          : sig.min === sig.max
+            ? String(sig.min)
+            : sig.min + " to " + sig.max;
+      const message =
+        claim.exportedName +
+        " expects " +
+        expected +
+        " argument" +
+        (expected === "1" ? "" : "s") +
+        ". The example passes " +
+        claim.arity +
+        ".";
+      return [
+        key,
+        {
+          state: valid ? "valid" : "invalid",
+          message,
+          evidence: [evidence(message, sig.path, sig.line)],
+          dependencies: graph.dependencies,
+        },
+      ];
+    }
     if (found && claim.namespace === "unknown" && !found.value) {
       return [
         key,
@@ -722,8 +872,21 @@ export function analyze(
         {
           state: "valid",
           message: "Named export is available.",
+          dependencies: graph.dependencies,
           evidence: [
             evidence("named export present" + context, found.path, found.line),
+            ...(entry !== found.path && entry !== found.implementation?.path
+              ? [evidence("public entry point", entry)]
+              : []),
+            ...(found.implementation
+              ? [
+                  evidence(
+                    "source declaration",
+                    found.implementation.path,
+                    found.implementation.line,
+                  ),
+                ]
+              : []),
           ],
         },
       ];
@@ -739,11 +902,20 @@ export function analyze(
     ];
   };
   for (const claim of claims) {
-    const ruleId = rule(claim);
-    if (!enabled(ruleId)) continue;
-    const evaluated = evaluate(claim);
+    const defaultRule = rule(claim);
+    if (
+      !enabled(defaultRule) &&
+      !(claim.kind === "file-link" && enabled("file.case-mismatch")) &&
+      !(defaultRule === "api.endpoint-removed" && enabled("api.method-changed"))
+    )
+      continue;
+    const evaluated = cache
+      ? cache.evaluate(claim, () => evaluate(claim))
+      : evaluate(claim);
     if (!evaluated) continue;
     const [key, result] = evaluated;
+    const ruleId = result.ruleId ?? defaultRule;
+    if (!enabled(ruleId)) continue;
     coverage.claims++;
     const count = coverage.rules[ruleId];
     count.claims++;
@@ -752,7 +924,7 @@ export function analyze(
       coverage.unchecked++;
     } else count[result.state === "valid" ? "valid" : "confirmed"]++;
     results.push({
-      claim,
+      claim: result.location ? { ...claim, span: result.location } : claim,
       key,
       result,
       ruleId,
@@ -763,12 +935,42 @@ export function analyze(
   const id = snapshot.contentId();
   for (const { result } of results)
     for (const item of result.evidence) item.snapshot = id;
-  return { meta: { ...snapshot.meta, id }, coverage, results, unavailableDocs };
+  return {
+    meta: { ...snapshot.meta, id },
+    coverage,
+    results,
+    unavailableDocs,
+    headings,
+  };
 }
 
 type Analysis = ReturnType<typeof analyze>;
 
-export function compare(head: Analysis, base?: Analysis) {
+export type Reference = {
+  id: string;
+  span: Span;
+  ruleId: RuleId;
+  state: Evaluation["state"];
+  message: string;
+  evidence: Evidence[];
+};
+
+export function references(analysis: Analysis): Reference[] {
+  return analysis.results.map(({ ruleId, key, claim, result }) => ({
+    id: createHash("sha256").update(key).digest("hex"),
+    ruleId,
+    span: claim.span,
+    state: result.state,
+    message: result.message,
+    evidence: result.evidence,
+  }));
+}
+
+export function compare(
+  head: Analysis,
+  base?: Analysis,
+  onSuppressed?: () => void,
+) {
   const buckets = (items: Result[]) => {
     const groups = new Map<string, Result[]>();
     for (const item of items) {
@@ -813,7 +1015,15 @@ export function compare(head: Analysis, base?: Analysis) {
         else if (match?.result.state === "invalid") lifecycle = "existing";
         else lifecycle = "unknown";
       }
-      const { anchor, ...publicClaim } = claim;
+      const { anchor, internal, ...publicClaim } = claim;
+      if (
+        result.state === "invalid" &&
+        internal?.ignore === ruleId &&
+        (!base || match?.claim.internal?.ignore === ruleId)
+      ) {
+        onSuppressed?.();
+        continue;
+      }
       const message =
         ruleId === "api.export-removed" &&
         lifecycle === "regression" &&

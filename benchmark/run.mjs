@@ -281,6 +281,19 @@ try {
       runs,
     });
   }
+  const expected = {
+    positive: "confirmed",
+    negative: "clear",
+    unknown: "unchecked",
+  };
+  for (const row of report.synthetic) {
+    for (const mode of ["scan", "check"])
+      assert.equal(
+        row[mode],
+        expected[row.expected],
+        row.id + " " + mode + " (" + row.rule + ")",
+      );
+  }
   console.log(
     JSON.stringify(
       report,

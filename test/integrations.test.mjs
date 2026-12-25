@@ -175,3 +175,72 @@ test("rejects unsafe archive paths before writing and ignores archive links", as
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("groups verified suggestions on added lines into one review and skips stale, unchanged and previously submitted lines", async () => {
+  const old = "[link](./old.md)";
+  const updated = "[link](./new.md)";
+  const report = {
+    ...broken,
+    repairs: [
+      {
+        path: "README.md",
+        lines: [
+          { line: 5, before: old, after: updated },
+          { line: 6, before: old, after: updated },
+          { line: 9, before: "no longer matches", after: updated },
+          { line: 10, before: old, after: "```\n@someone" },
+        ],
+      },
+    ],
+  };
+  const reviews = [];
+  const comments = [];
+  const request = async (url, { body, method }) => {
+    if (method === "POST" && url.endsWith("/reviews")) {
+      const data = JSON.parse(body);
+      reviews.push({ ...data, user: { login: "github-actions[bot]" } });
+      return Response.json({});
+    }
+    if (method === "POST") {
+      comments.push({
+        id: 1,
+        ...JSON.parse(body),
+        user: { login: "github-actions[bot]" },
+      });
+      return Response.json({});
+    }
+    if (url.includes("/files?"))
+      return Response.json([
+        {
+          filename: "README.md",
+          patch:
+            "@@ -5,2 +5,2 @@\n " +
+            old +
+            "\n-gone\n+" +
+            old +
+            "\n@@ -9 +9,2 @@\n-was\n+changed\n+" +
+            old,
+        },
+      ]);
+    if (url.includes("/reviews?")) return Response.json(reviews);
+    if (url.endsWith("/pulls/42"))
+      return Response.json({ head: { sha: env.STALE_HEAD } });
+    return Response.json(comments);
+  };
+  await updateComment(report, env, "token", request);
+  await updateComment(report, env, "token", request);
+  expect(comments).toHaveLength(1);
+  expect(reviews).toHaveLength(1);
+  expect(reviews[0]).toMatchObject({
+    event: "COMMENT",
+    commit_id: env.STALE_HEAD,
+    comments: [
+      {
+        path: "README.md",
+        line: 6,
+        side: "RIGHT",
+        body: expect.stringContaining("```suggestion\n" + updated + "\n```"),
+      },
+    ],
+  });
+});

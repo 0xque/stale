@@ -30,3 +30,25 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run test:pack
+      - name: Test the website in Chrome
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: npm run test:site
+      - name: Check the frozen benchmark
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 24
+        run: node benchmark/run.mjs > "${{ runner.temp }}/stale-benchmark.json"
+
+  action:
+    name: Check main with the local Action
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before != '0000000000000000000000000000000000000000'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./
+        with:
+          path: .
+          base: ${{ github.event.before }}
+          head: ${{ github.sha }}
+          comment: "false"
